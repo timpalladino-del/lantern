@@ -37,7 +37,7 @@ Here's the thing. Most of us already own a week of food, a case of water and a d
 
 Lantern keeps it. Scan a barcode, it knows the shelf life, and it tells you how many days your actual family is covered: food, water, medication, even the dog. When the power goes out it becomes the one app you open: fridge and freezer clocks, an SOS light, a medication card you can hand to a paramedic, and texts to your people already written. Now with weather alerts for the places you love, home, Mom's house, the kids' school.
 
-No account. Nothing leaves your phone. The whole Toolkit works from day one.
+No account. Your list stays on your phone. The whole Toolkit works from day one.
 
 Be the house that's ready.
 https://apps.apple.com/app/apple-store/id6830418364?pt=129222714&ct=fb&mt=8

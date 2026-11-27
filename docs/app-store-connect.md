@@ -204,3 +204,16 @@ Agreement, App Review contact phone number, then Submit for Review.
 - Apple Ads: the plan is docs/launch/apple-ads-keywords.md. No API credentials exist; campaigns are built in the
   browser at app-ads.apple.com, which needs the owner signed in. `~/.appstoreconnect/browser/ads.js` drives
   that tab.
+
+## Apple Ads, built November 26 to 27, 2026 (account time, America/Chicago)
+
+Built in the browser at app-ads.apple.com from docs/launch/apple-ads-keywords.md. Both read "App pending
+review" right after creation, which is Apple Ads checking the new app, so nothing serves until that clears.
+
+- Lantern Brand: $1.00 a day, Search Results, United States, Manage Bids. Ad group "Brand exact", default bid
+  $0.30, Search Match off, iPhone only, the 10 exact-match brand keywords. Left on, as planned.
+- Lantern Exact Match Core (campaign 2145219693): $8.00 a day, same settings. Ad group "Problems people have",
+  default bid $2.00, Search Match off, iPhone only, the 25 exact-match problem keywords. The 11 negatives are
+  set at the campaign level, exact, so they cover every ad group.
+- Not done: the Core campaign was meant to be paused until day 3 and is not paused; ad group B "Category"
+  (15 keywords at $1.50) is not built. A permission check stopped the session at that point.

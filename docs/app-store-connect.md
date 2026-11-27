@@ -193,3 +193,14 @@ Agreement, App Review contact phone number, then Submit for Review.
 - The subscriptions keep their own availability (175 territories). The app's availability limits where they
   can actually be bought.
 - The App Store Connect API returned 500 for most requests for part of the day. The job scripts retry.
+
+## Live, November 26 to 27, 2026
+
+- 1.0.1 (build 12) went on sale in the United States: App Store Connect reads Ready for Distribution, and the
+  public lookup shows it released 2026-11-27 01:32 UTC. Duo, Family 6 and Family 10 read Approved. The USA
+  availability row reads AVAILABLE; the earlier CANNOT_SELL flag was only the pre-release state.
+- The site switched to the launch version the same day (kismetstudio-site main f48c998): App Store badge and QR,
+  Get Lantern on the homepage, the how-to guide, launch share image. Pages deploy succeeded.
+- Apple Ads: the plan is docs/launch/apple-ads-keywords.md. No API credentials exist; campaigns are built in the
+  browser at app-ads.apple.com, which needs the owner signed in. `~/.appstoreconnect/browser/ads.js` drives
+  that tab.

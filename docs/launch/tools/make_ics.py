@@ -13,7 +13,7 @@ import uuid
 EVENTS = [
     (0, "Day 1 · Release morning", "8:00 press Release This Version. Confirm live via the direct link, start a real Family trial on your own phone, TestFlight install test on a tester's phone, send the heads-up then the thank-you with codes, build both Apple Ads campaigns (Brand on now, Core paused), post r/SideProject, post Facebook with link in first comment, swap the site to the live badge."),
     (1, "Day 2", "r/iosapps build story. 8 to 10 Messenger notes one to one. Three helpful comments in home subs, no mentions."),
-    (2, "Day 3 · Ads on", "Create campaign links in App Analytics if the + button is there: fb-launch, fb-post, reddit-maker, reddit-home, reddit-ads, web. Turn on Exact Match Core. r/iOSProgramming post. First readout tonight."),
+    (2, "Day 3 · Campaign links", "Create campaign links in App Analytics if the + button is there: fb-launch, fb-post, reddit-maker, reddit-home, reddit-ads, web. Exact Match Core has been on since Day 1 (owner's call), so there is nothing to switch on. r/iOSProgramming post. First readout tonight."),
     (3, "Day 4", "Rating ask to beta testers (separate message). Replies on every review."),
     (4, "Day 5", "r/apple weekly thread, two lines. Facebook post 3."),
     (5, "Day 6 · Saturday", "r/homeowners pantry audit post, no link. Facebook post 4."),

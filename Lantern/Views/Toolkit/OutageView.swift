@@ -32,6 +32,7 @@ struct OutageView: View {
         }
         .navigationTitle("Outage mode")
         .navigationBarTitleDisplayMode(.inline)
+        .task { OutageActivity.sync(active: active) }
     }
 
     @ViewBuilder
@@ -44,6 +45,7 @@ struct OutageView: View {
                     Button("Power is back") {
                         o.endedAt = Date()
                         try? context.save()
+                        OutageActivity.end()
                         if checkInEnabled { NotificationScheduler.shared.cancelCheckIn() }
                     }
                     .buttonStyle(.borderedProminent)
@@ -54,8 +56,10 @@ struct OutageView: View {
                     Text("Lights just went out?").font(.headline)
                     Text("Start the clock now. The fridge and freezer timers count from this moment, and this screen becomes your checklist.").font(.subheadline).foregroundStyle(.secondary)
                     Button {
-                        context.insert(OutageEvent())
+                        let outage = OutageEvent()
+                        context.insert(outage)
                         try? context.save()
+                        OutageActivity.start(for: outage)
                     } label: { Label("Power just went out", systemImage: "powerplug.fill") }
                     .buttonStyle(.borderedProminent)
                 }
@@ -73,7 +77,7 @@ struct OutageView: View {
             ClockRow(title: o.freezerIsFull ? "Freezer (full)" : "Freezer (half full)", symbol: "snowflake", deadline: o.freezerDeadline, now: now,
                      safeText: "Door shut, it holds until",
                      pastText: "Check it. Food with ice crystals or at 40°F or below can be refrozen.")
-            Toggle("Freezer is full", isOn: Binding(get: { o.freezerIsFull }, set: { o.freezerIsFull = $0; try? context.save() }))
+            Toggle("Freezer is full", isOn: Binding(get: { o.freezerIsFull }, set: { o.freezerIsFull = $0; try? context.save(); OutageActivity.update(for: o) }))
             Stepper("Fridge opened \(o.fridgeOpenedCount) time\(o.fridgeOpenedCount == 1 ? "" : "s")", value: Binding(get: { o.fridgeOpenedCount }, set: { o.fridgeOpenedCount = $0; try? context.save() }), in: 0...50)
             if o.fridgeOpenedCount >= 3 {
                 Text("Every opening lets the cold out. Treat the fridge window as shorter than 4 hours.").font(.footnote).foregroundStyle(Color.ember)
@@ -92,7 +96,8 @@ struct OutageView: View {
                 }
             }
         } header: { Text("Food clocks") } footer: {
-            Text("USDA: fridge about 4 hours unopened; full freezer about 48 hours, half-full about 24. Never taste to check.")
+            Text("USDA: fridge about 4 hours unopened; full freezer about 48 hours, half-full about 24. Never taste to check."
+                 + (OutageActivity.isAvailable ? " The clocks also show on your Lock Screen while the outage runs." : ""))
         }
     }
 

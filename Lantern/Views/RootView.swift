@@ -17,6 +17,7 @@ struct RootView: View {
     @AppStorage(AppSettings.hasSeenWelcome) private var hasSeenWelcome = false
     @State private var showOnboarding = false
     @State private var incomingRoute: IncomingRoute?
+    @State private var showOutage = false
     @State private var screenshotMedication: Medication?
     @State private var screenshotSheet: ScreenshotSheet?
 
@@ -59,6 +60,7 @@ struct RootView: View {
             if !hasSeenWelcome { showOnboarding = true }
             AppLock.shared.lockIfEnabled()
             await AppLock.shared.unlock()
+            WidgetBridge.publish(items: items, tasks: tasks, household: households.first)
         }
         .onChange(of: plan.pendingPaywall) { _, _ in presentPendingPaywall() }
         .onChange(of: showOnboarding) { _, shown in if !shown { presentPendingPaywall() } }
@@ -68,12 +70,21 @@ struct RootView: View {
             OnboardingView()
         }
         .onOpenURL { url in
+            // Taps on the widget and the Lock Screen clocks.
+            if url.scheme == "lantern", url.host == "home" { selectedTab = "Home"; return }
+            if url.scheme == "lantern", url.host == "outage" { showOutage = true; return }
             guard let route = ProfileExchange.route(for: url) else { return }
             showOnboarding = false
             switch route {
             case .newProfile(let by, let f, let h): incomingRoute = .newProfile(by, f, h)
             case .importProfile(let card): incomingRoute = .importProfile(card)
             }
+        }
+        .sheet(isPresented: $showOutage) {
+            NavigationStack {
+                OutageView().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showOutage = false } } }
+            }
+            .tint(Color.ink)
         }
         .sheet(item: $incomingRoute) { route in
             switch route {
@@ -140,6 +151,7 @@ struct RootView: View {
             if phase == .background { AppLock.shared.lockIfEnabled() }
             if phase == .active, AppLock.shared.isLocked { Task { await AppLock.shared.unlock() } }
             if phase == .background { WeatherRefreshTask.schedule() }
+            if phase == .background { WidgetBridge.publish(items: items, tasks: tasks, household: households.first) }
             guard phase == .background, notificationsEnabled else { return }
             let snapshotItems = items
             let snapshotTasks = tasks

@@ -236,10 +236,5 @@ enum ReadinessCalculator {
         return report
     }
 
-    static func formatDays(_ days: Double) -> String {
-        if days >= 10 { return "\(Int(days.rounded())) days" }
-        if days >= 1 { return String(format: "%.1f days", days) }
-        if days <= 0 { return "0 days" }
-        return "under a day"
-    }
+    static func formatDays(_ days: Double) -> String { WidgetSnapshot.daysText(days) }
 }

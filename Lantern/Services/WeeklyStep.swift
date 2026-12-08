@@ -35,7 +35,7 @@ struct WeeklyStep: Equatable {
             if r.waterDays <= r.foodDays, r.waterLitersPerDay > 0 {
                 let shortGallons = (r.waterLitersPerDay * target - r.waterLiters) / ReadinessReport.litersPerPersonPerDay
                 let oneDay = r.waterLitersPerDay / ReadinessReport.litersPerPersonPerDay
-                let gallons = max(1, Int(min(oneDay, shortGallons).rounded(.up)))
+                let gallons = max(1, wholeUp(min(oneDay, shortGallons)))
                 let after = (r.waterLiters + Double(gallons) * ReadinessReport.litersPerPersonPerDay) / r.waterLitersPerDay
                 return WeeklyStep(
                     id: "water", symbol: "drop.fill",
@@ -45,7 +45,7 @@ struct WeeklyStep: Equatable {
             }
             let shortCalories = r.caloriesPerDay * target - r.caloriesOnHand
             let calories = min(r.caloriesPerDay, shortCalories)
-            let cans = max(1, Int((calories / caloriesPerCan).rounded(.up)))
+            let cans = max(1, wholeUp(calories / caloriesPerCan))
             let after = (r.caloriesOnHand + Double(cans) * caloriesPerCan) / r.caloriesPerDay
             return WeeklyStep(
                 id: "food", symbol: "fork.knife",
@@ -81,7 +81,7 @@ struct WeeklyStep: Equatable {
         }
 
         if r.petFoodKcalPerDay > 0, r.petFoodDays < target {
-            let pounds = max(1, Int((min(r.petFoodKcalPerDay * 7, r.petFoodKcalPerDay * target - r.petFoodCalories) / 1600).rounded(.up)))
+            let pounds = max(1, wholeUp(min(r.petFoodKcalPerDay * 7, r.petFoodKcalPerDay * target - r.petFoodCalories) / 1600))
             return WeeklyStep(
                 id: "petfood", symbol: "pawprint.fill",
                 title: "Add \(pounds) \(pounds == 1 ? "pound" : "pounds") of pet food",
@@ -121,6 +121,11 @@ struct WeeklyStep: Equatable {
     }
 
     private static let caloriesPerCan: Double = 350
+
+    /// Rounds up to a whole number, forgiving the last few bits of floating point (2.0000000004 is 2, not 3).
+    private static func wholeUp(_ value: Double) -> Int {
+        Int(((value * 1000).rounded() / 1000).rounded(.up))
+    }
 
     private static func leftText(_ days: Double) -> String {
         let text = ReadinessCalculator.formatDays(days)

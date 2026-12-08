@@ -34,6 +34,8 @@ struct MedicationEditView: View {
     private let library = MedicationLibrary.shared
     /// Screenshot aid only: open scrolled to a section id ("instructions" or "notes").
     private let scrollTarget: String?
+    /// What the "On hand" field showed when the screen opened, so an untouched count keeps its date.
+    private let shownUnitsOnHand: Double
 
     init(person: Person, medication: Medication? = nil, scrollTarget: String? = nil) {
         self.person = person
@@ -45,7 +47,9 @@ struct MedicationEditView: View {
         _purpose = State(initialValue: medication?.purpose ?? "")
         _dosesPerDay = State(initialValue: medication?.dosesPerDay ?? 1)
         _unitsPerDose = State(initialValue: medication?.unitsPerDose ?? 1)
-        _unitsOnHand = State(initialValue: medication?.unitsOnHand ?? 30)
+        let shown = medication.map { ($0.estimatedUnitsOnHand() * 10).rounded() / 10 } ?? 30
+        self.shownUnitsOnHand = shown
+        _unitsOnHand = State(initialValue: shown)
         _isCritical = State(initialValue: medication?.isCritical ?? false)
         _hasExpiration = State(initialValue: medication?.expirationDate != nil)
         _expirationDate = State(initialValue: medication?.expirationDate ?? Date())
@@ -140,7 +144,7 @@ struct MedicationEditView: View {
                 }
                 .id("instructions")
 
-                Section("Supply") {
+                Section {
                     HStack {
                         Text("On hand")
                         Spacer()
@@ -152,6 +156,8 @@ struct MedicationEditView: View {
                     Toggle("Can't miss a day", isOn: $isCritical)
                     Toggle("Expiration date", isOn: $hasExpiration)
                     if hasExpiration { DatePicker("Expires", selection: $expirationDate, displayedComponents: .date) }
+                } header: { Text("Supply") } footer: {
+                    Text("Lantern counts this down each day from the schedule above, and reminds you about a week before it runs out. Update the number when you refill.")
                 }
 
                 Section {
@@ -229,7 +235,11 @@ struct MedicationEditView: View {
         m.scheduleMinutes = Array(Set(times.map { MedicationEditView.minutes(from: $0) })).sorted()
         m.dosesPerDay = max(0, effectiveDosesPerDay)
         m.unitsPerDose = max(0, unitsPerDose)
-        m.unitsOnHand = max(0, unitsOnHand)
+        // A new or changed count starts the countdown from today. An untouched one keeps its date.
+        if existing == nil || abs(unitsOnHand - shownUnitsOnHand) > 0.0001 || m.supplyCountedAt == nil {
+            m.unitsOnHand = max(0, unitsOnHand)
+            m.supplyCountedAt = Date()
+        }
         m.isCritical = isCritical
         m.expirationDate = hasExpiration ? expirationDate : nil
         m.instructionKeys = MedicationInstruction.allCases.map(\.rawValue).filter { instructionKeys.contains($0) }

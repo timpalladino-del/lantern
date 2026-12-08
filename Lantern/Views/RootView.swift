@@ -57,6 +57,8 @@ struct RootView: View {
             PlanStore.shared.start()
             SeedData.ensureDefaults(in: context)
             if !hasSeenWelcome { showOnboarding = true }
+            AppLock.shared.lockIfEnabled()
+            await AppLock.shared.unlock()
         }
         .onChange(of: plan.pendingPaywall) { _, _ in presentPendingPaywall() }
         .onChange(of: showOnboarding) { _, shown in if !shown { presentPendingPaywall() } }
@@ -135,6 +137,8 @@ struct RootView: View {
         }
         .task { openScreenshotRoute() }
         .onChange(of: scenePhase) { _, phase in
+            if phase == .background { AppLock.shared.lockIfEnabled() }
+            if phase == .active, AppLock.shared.isLocked { Task { await AppLock.shared.unlock() } }
             if phase == .background { WeatherRefreshTask.schedule() }
             guard phase == .background, notificationsEnabled else { return }
             let snapshotItems = items

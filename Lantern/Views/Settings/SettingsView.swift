@@ -13,6 +13,8 @@ struct SettingsView: View {
     @AppStorage(AppSettings.digestWeekday) private var digestWeekday = 1
     @AppStorage(AppSettings.digestHour) private var digestHour = 9
     @AppStorage(AppSettings.onlineLookupEnabled) private var onlineLookup = true
+    @AppStorage(AppSettings.refillRemindersOff) private var refillRemindersOff = false
+    @AppStorage(AppSettings.appLockEnabled) private var appLockEnabled = false
 
     @State private var exportFile: ShareableFile?
     @State private var weather = WeatherAlertStore.shared
@@ -38,13 +40,15 @@ struct SettingsView: View {
                         NavigationLink("Which supplies get reminders") {
                             ReminderCategoriesView { Task { await reschedule() } }
                         }
+                        Toggle("Medication refill reminders", isOn: Binding(get: { !refillRemindersOff }, set: { refillRemindersOff = !$0 }))
+                            .onChange(of: refillRemindersOff) { _, _ in Task { await reschedule() } }
                         Button("Refresh reminders now") { Task { await reschedule() } }
                     }
                     if authDenied {
                         Text("Notifications are off in iOS Settings. Turn them on there to get the digest.").font(.footnote).foregroundStyle(Color.ember)
                     }
                 } header: { Text("Reminders") } footer: {
-                    Text("One digest a week, plus a reminder the morning something is about to expire. Several on the same day arrive as one. Scheduled on this phone, no server.")
+                    Text("One digest a week, a reminder the morning something is about to expire, and a refill reminder about a week before a medication runs out. Several on the same day arrive as one. Scheduled on this phone, no server.")
                 }
 
                 Section {
@@ -65,6 +69,19 @@ struct SettingsView: View {
                     Toggle("Look up barcodes online", isOn: $onlineLookup)
                 } header: { Text("Scanning") } footer: {
                     Text("When on, the barcode digits (and nothing else) are sent to Open Food Facts to fetch a product name. \(OpenFoodFactsClient.attribution)")
+                }
+
+                if AppLock.isAvailable {
+                    Section {
+                        Toggle("Lock with \(AppLock.methodName)", isOn: Binding(get: { appLockEnabled }, set: { on in
+                            Task {
+                                // Check the owner before the lock changes either way.
+                                if await AppLock.authenticate(reason: on ? "Turn on the lock for Lantern" : "Turn off the lock for Lantern") { appLockEnabled = on }
+                            }
+                        }))
+                    } header: { Text("Privacy") } footer: {
+                        Text("Asks for \(AppLock.methodName) when Lantern opens. With the lock on, someone helping you cannot open the medication card on this phone, so print the card or share it ahead of time.")
+                    }
                 }
 
                 PlanSettingsSection()

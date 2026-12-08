@@ -7,6 +7,10 @@ enum AppSettings {
     static let digestHour = "settings.digestHour"
     /// Supply categories that get no per-item reminder, as raw values joined by commas. Empty means all on.
     static let reminderMutedCategories = "settings.reminderMutedCategories"
+    /// Refill reminders ride along with the other reminders. On unless switched off.
+    static let refillRemindersOff = "settings.refillRemindersOff"
+    /// Ask for Face ID or the passcode when Lantern opens.
+    static let appLockEnabled = "settings.appLockEnabled"
     static let strobeWarningSeen = "settings.strobeWarningSeen"
     static let onlineLookupEnabled = "settings.onlineLookupEnabled"
     static let hasSeenWelcome = "settings.hasSeenWelcome"

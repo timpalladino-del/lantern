@@ -62,6 +62,9 @@ final class Medication {
     var pharmacyPhone: String = ""
     var rxNumber: String = ""
     var remindersEnabled: Bool = false
+    /// When `unitsOnHand` was last counted. With it Lantern can count the supply down day by day and say
+    /// when it runs out. Nil on rows saved before 1.1, which keep showing the number as entered.
+    var supplyCountedAt: Date?
 
     var person: Person?
 
@@ -87,9 +90,25 @@ final class Medication {
 
     var unitsPerDay: Double { max(0, dosesPerDay * unitsPerDose) }
 
-    var daysOfSupply: Double? {
+    /// What is left today: the last count, less what the schedule has used since.
+    func estimatedUnitsOnHand(on date: Date = Date()) -> Double {
+        guard let counted = supplyCountedAt, unitsPerDay > 0 else { return unitsOnHand }
+        let days = max(0, date.timeIntervalSince(counted) / 86_400)
+        return max(0, unitsOnHand - days * unitsPerDay)
+    }
+
+    var daysOfSupply: Double? { daysOfSupply(on: Date()) }
+
+    func daysOfSupply(on date: Date) -> Double? {
         guard unitsPerDay > 0 else { return nil }
-        return unitsOnHand / unitsPerDay
+        return estimatedUnitsOnHand(on: date) / unitsPerDay
+    }
+
+    /// The day the supply reaches zero at the scheduled rate. Nil for as-needed medication and for
+    /// rows with no count date.
+    var runsOutOn: Date? {
+        guard let counted = supplyCountedAt, unitsPerDay > 0 else { return nil }
+        return counted.addingTimeInterval(unitsOnHand / unitsPerDay * 86_400)
     }
 
     /// "8:00 AM, 8:00 PM" in the user's locale, or a count when no times are set.

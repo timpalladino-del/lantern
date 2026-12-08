@@ -33,6 +33,9 @@ final class NotificationScheduler {
         let center = UNUserNotificationCenter.current()
         center.removeAllPendingNotificationRequests()
         await scheduleMedicationReminders(for: medications)
+        if !UserDefaults.standard.bool(forKey: AppSettings.refillRemindersOff) {
+            await scheduleRefillReminders(for: medications, hour: digestHour, now: now)
+        }
 
         // Weekly digest
         let soon = items.filter { item in
@@ -159,6 +162,63 @@ final class NotificationScheduler {
                 let id = "\(NotificationScheduler.medicationPrefix)\(m.uuid.uuidString)-\(minutes)"
                 try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
             }
+        }
+    }
+
+    // MARK: Refill reminders
+
+    static let refillPrefix = "refill-"
+
+    /// Days of warning before a medication runs out: longer for the ones a bad week cannot interrupt.
+    nonisolated static func refillLeadDays(isCritical: Bool) -> Int { isCritical ? 10 : 7 }
+
+    /// The morning to say "refill this". Nil when there is nothing to say: no run-out date, or already empty.
+    /// Inside the warning window already means tomorrow morning, so a late count still gets one reminder.
+    nonisolated static func refillFireDate(runsOut: Date?, isCritical: Bool, now: Date, hour: Int, calendar: Calendar = .current) -> Date? {
+        guard let runsOut, runsOut > now else { return nil }
+        let lead = refillLeadDays(isCritical: isCritical)
+        func morning(_ day: Date) -> Date? {
+            var c = calendar.dateComponents([.year, .month, .day], from: day)
+            c.hour = hour
+            return calendar.date(from: c)
+        }
+        if let ideal = calendar.date(byAdding: .day, value: -lead, to: runsOut), let at = morning(ideal), at > now { return at }
+        guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), let at = morning(tomorrow), at < runsOut else { return nil }
+        return at
+    }
+
+    nonisolated static func refillText(name: String, personName: String?, daysLeft: Int, pharmacy: String, pharmacyPhone: String, rxNumber: String) -> (title: String, body: String) {
+        let title = personName.map { "\($0): refill \(name)" } ?? "Refill \(name)"
+        var body = daysLeft <= 1 ? "About a day left." : "About \(daysLeft) days left."
+        let place = pharmacy.trimmingCharacters(in: .whitespaces)
+        let phone = pharmacyPhone.trimmingCharacters(in: .whitespaces)
+        if !place.isEmpty && !phone.isEmpty { body += " \(place), \(phone)." }
+        else if !place.isEmpty { body += " \(place)." }
+        else if !phone.isEmpty { body += " Pharmacy: \(phone)." }
+        let rx = rxNumber.trimmingCharacters(in: .whitespaces)
+        if !rx.isEmpty { body += " Rx \(rx)." }
+        return (title, body)
+    }
+
+    /// One reminder per medication, about a week before the count reaches zero.
+    func scheduleRefillReminders(for medications: [Medication], hour: Int, now: Date = Date()) async {
+        let center = UNUserNotificationCenter.current()
+        let pending = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(NotificationScheduler.refillPrefix) }
+        center.removePendingNotificationRequests(withIdentifiers: pending)
+        for m in medications {
+            guard let fire = NotificationScheduler.refillFireDate(runsOut: m.runsOutOn, isCritical: m.isCritical, now: now, hour: hour),
+                  let runsOut = m.runsOutOn else { continue }
+            let daysLeft = max(1, Int((runsOut.timeIntervalSince(fire) / 86_400).rounded()))
+            let text = NotificationScheduler.refillText(name: m.name, personName: m.person?.name, daysLeft: daysLeft,
+                                                        pharmacy: m.pharmacy, pharmacyPhone: m.pharmacyPhone, rxNumber: m.rxNumber)
+            let content = UNMutableNotificationContent()
+            content.title = text.title
+            content.body = text.body
+            content.sound = .default
+            content.interruptionLevel = m.isCritical ? .timeSensitive : .active
+            let at = Calendar.current.dateComponents([.year, .month, .day, .hour], from: fire)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: at, repeats: false)
+            try? await center.add(UNNotificationRequest(identifier: "\(NotificationScheduler.refillPrefix)\(m.uuid.uuidString)", content: content, trigger: trigger))
         }
     }
 

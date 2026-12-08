@@ -122,6 +122,7 @@ struct ProfileCard: Codable, Equatable {
         for old in p.medications { context.delete(old) }
         for c in medications {
             let m = Medication(name: c.name, dose: c.dose, dosesPerDay: c.dosesPerDay, unitsPerDose: c.unitsPerDose, unitsOnHand: c.unitsOnHand, isCritical: c.isCritical)
+            m.supplyCountedAt = Date()
             m.formRaw = c.form
             m.purpose = c.purpose
             m.expirationDate = c.expirationDate

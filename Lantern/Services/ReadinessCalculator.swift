@@ -129,7 +129,7 @@ enum ReadinessCalculator {
         let medStatuses: [ReadinessReport.MedicationStatus] = household.sortedPeople.flatMap { person in
             person.medications.map { m in
                 ReadinessReport.MedicationStatus(id: m.uuid, personName: person.name, name: m.name,
-                                                  daysOfSupply: m.daysOfSupply, isCritical: m.isCritical)
+                                                  daysOfSupply: m.daysOfSupply(on: now), isCritical: m.isCritical)
             }
         }
 

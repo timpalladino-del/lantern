@@ -258,7 +258,7 @@ enum ImportService {
     static func parse(_ text: String) -> [[String]] {
         var source = Substring(text)
         if source.hasPrefix("\u{FEFF}") { source = source.dropFirst() }
-        let delimiter = delimiter(for: source)
+        let delimiter = sniffDelimiter(source)
 
         var records: [[String]] = []
         var record: [String] = []
@@ -308,7 +308,7 @@ enum ImportService {
         return records
     }
 
-    private static func delimiter(for source: Substring) -> Character {
+    private static func sniffDelimiter(_ source: Substring) -> Character {
         let firstLine = source.prefix { $0 != "\n" && $0 != "\r" && $0 != "\r\n" }
         let candidates: [Character] = [",", ";", "\t"]
         return candidates.max { a, b in firstLine.filter { $0 == a }.count < firstLine.filter { $0 == b }.count } ?? ","

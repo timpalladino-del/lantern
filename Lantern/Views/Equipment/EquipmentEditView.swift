@@ -25,6 +25,10 @@ struct EquipmentEditView: View {
     @State private var notes: String
     @State private var photoData: Data?
     @State private var addDefaultTasks = true
+    @State private var priceText: String
+    @State private var hasWarranty: Bool
+    @State private var warrantyUntil: Date
+    @State private var receiptData: Data?
     @State private var details: [String: String]
 
     init(equipment: Equipment? = nil) {
@@ -46,6 +50,17 @@ struct EquipmentEditView: View {
         _notes = State(initialValue: equipment?.notes ?? "")
         _photoData = State(initialValue: equipment?.photoData)
         _details = State(initialValue: equipment?.details ?? [:])
+        _priceText = State(initialValue: equipment?.purchasePrice.map { $0 == $0.rounded() ? String(Int($0)) : String(format: "%.2f", $0) } ?? "")
+        _hasWarranty = State(initialValue: equipment?.warrantyUntil != nil)
+        _warrantyUntil = State(initialValue: equipment?.warrantyUntil ?? Calendar.current.date(byAdding: .year, value: 1, to: now) ?? now)
+        _receiptData = State(initialValue: equipment?.receiptData)
+    }
+
+    /// Accepts "1,299.00", "1299" or "$1299".
+    static func parsePrice(_ text: String) -> Double? {
+        let cleaned = text.filter { $0.isNumber || $0 == "." }
+        guard let value = Double(cleaned), value > 0 else { return nil }
+        return value
     }
 
     private var kindInfo: EquipmentKind? { library.kind(kind) }
@@ -126,6 +141,17 @@ struct EquipmentEditView: View {
                     }
                 }
 
+                Section {
+                    LabeledContent("Price paid") {
+                        TextField("Optional", text: $priceText).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(maxWidth: 140)
+                    }
+                    Toggle("Has a warranty", isOn: $hasWarranty)
+                    if hasWarranty { DatePicker("Warranty until", selection: $warrantyUntil, displayedComponents: .date) }
+                    PhotoPickerButton(photoData: $receiptData, maxPixels: 2000, title: "Add the receipt")
+                } header: { Text("Receipt and warranty") } footer: {
+                    Text("For a warranty claim or an insurance list. It stays on this phone.")
+                }
+
                 if existing == nil, let k = kindInfo, !k.tasks.isEmpty {
                     Section("Check schedule") {
                         Toggle("Add the standard checks", isOn: $addDefaultTasks)
@@ -170,6 +196,9 @@ struct EquipmentEditView: View {
         e.details = details.filter { !$0.value.isEmpty }
         e.notes = notes
         e.photoData = photoData
+        e.purchasePrice = EquipmentEditView.parsePrice(priceText)
+        e.warrantyUntil = hasWarranty ? warrantyUntil : nil
+        e.receiptData = receiptData
         if existing == nil {
             context.insert(e)
             if addDefaultTasks, let k = kindInfo {

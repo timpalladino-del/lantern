@@ -47,6 +47,7 @@ struct HomeView: View {
                 }
                 if let report, let h = households.first {
                     standing(report, h)
+                    weeklyStepSection(report)
                 }
                 planBanner
                 trustedContactNudge
@@ -202,6 +203,31 @@ struct HomeView: View {
                 Text("Some food has no calorie figure, so 250 per serving is assumed. Scan or type the label for a better number.")
             }
         }
+    }
+
+    // MARK: This week's step
+
+    private func weeklyStep(_ r: ReadinessReport) -> WeeklyStep? {
+        WeeklyStep.pick(report: r,
+                        expiringNames: useThisWeek.map(\.name),
+                        dueTaskTitles: tasks.filter { $0.isDue(on: now) }.sorted { $0.nextDue < $1.nextDue }.map(\.title))
+    }
+
+    @ViewBuilder
+    private func weeklyStepSection(_ r: ReadinessReport) -> some View {
+        Section {
+            if let step = weeklyStep(r) {
+                WeeklyStepRow(step: step)
+            } else {
+                Label {
+                    Text(items.isEmpty ? "Add a few supplies and a step shows up here." : "Nothing to do this week. Everything covers your \(r.targetDays)-day goal.")
+                        .font(.subheadline)
+                } icon: {
+                    Image(systemName: items.isEmpty ? "plus.circle" : "checkmark.circle.fill")
+                        .foregroundStyle(items.isEmpty ? Color.ink : Color.moss)
+                }
+            }
+        } header: { Text("This week's step") }
     }
 
     // MARK: Nudges
@@ -418,6 +444,38 @@ struct HomeView: View {
 }
 
 // MARK: - Pieces
+
+/// The one step for the week. A step you can buy gets a shopping list button, and the list is the record.
+struct WeeklyStepRow: View {
+    let step: WeeklyStep
+    @Environment(\.modelContext) private var context
+    @Query private var shopping: [ShoppingItem]
+
+    private var alreadyListed: Bool {
+        guard let name = step.shoppingName else { return false }
+        return shopping.contains { $0.name == name && ($0.reason == WeeklyStep.shoppingReason || $0.reason == "Readiness gap") }
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: step.symbol).foregroundStyle(Color.ink).frame(width: 24)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(step.title).font(.subheadline.weight(.semibold))
+                Text(step.detail).font(.caption).foregroundStyle(.secondary)
+                if let name = step.shoppingName {
+                    Button(alreadyListed ? "On the shopping list" : "Add to shopping list") {
+                        context.insert(ShoppingItem(name: name, quantity: step.shoppingQuantity, unit: step.shoppingUnit, reason: WeeklyStep.shoppingReason))
+                        try? context.save()
+                    }
+                    .buttonStyle(.bordered).controlSize(.small)
+                    .disabled(alreadyListed)
+                }
+            }
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .contain)
+    }
+}
 
 struct PersonBubble: View {
     let person: Person

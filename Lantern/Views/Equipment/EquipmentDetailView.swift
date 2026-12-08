@@ -54,6 +54,25 @@ struct EquipmentDetailView: View {
                 }
             }
 
+            if equipment.purchasePrice != nil || equipment.warrantyUntil != nil || equipment.receiptData != nil || equipment.purchaseDate != nil {
+                Section("Receipt and warranty") {
+                    if let price = equipment.purchasePrice { LabeledContent("Price paid", value: Equipment.money(price)) }
+                    if let bought = equipment.purchaseDate { LabeledContent("Bought", value: bought.formatted(date: .abbreviated, time: .omitted)) }
+                    if let line = equipment.warrantyLine() {
+                        Label(line, systemImage: equipment.warrantyStatus() == .ended ? "xmark.shield" : "checkmark.shield")
+                            .foregroundStyle(equipment.warrantyStatus() == .ended ? Color.secondary : Color.primary)
+                    }
+                    if let data = equipment.receiptData, let img = UIImage(data: data) {
+                        NavigationLink { ReceiptView(image: img, title: equipment.name) } label: {
+                            HStack(spacing: 12) {
+                                Image(uiImage: img).resizable().scaledToFill().frame(width: 44, height: 56).clipShape(RoundedRectangle(cornerRadius: 6))
+                                Text("Receipt")
+                            }
+                        }
+                    }
+                }
+            }
+
             Section {
                 if sortedTasks.isEmpty {
                     Text("No checks scheduled.").foregroundStyle(.secondary)
@@ -155,5 +174,34 @@ struct EquipmentDetailView: View {
         log.equipment = equipment
         context.insert(log)
         try? context.save()
+    }
+}
+
+/// The receipt at full size, with pinch to zoom and a share button for a claim.
+struct ReceiptView: View {
+    let image: UIImage
+    let title: String
+    @State private var scale: CGFloat = 1
+    @State private var settled: CGFloat = 1
+
+    var body: some View {
+        ScrollView([.horizontal, .vertical]) {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFit()
+                .containerRelativeFrame(.horizontal) { width, _ in width * scale }
+                .gesture(MagnifyGesture()
+                    .onChanged { scale = min(5, max(1, settled * $0.magnification)) }
+                    .onEnded { _ in settled = scale })
+                .onTapGesture(count: 2) { withAnimation { scale = scale > 1 ? 1 : 2.5; settled = scale } }
+                .accessibilityLabel("Receipt for \(title)")
+        }
+        .navigationTitle("Receipt")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ShareLink(item: Image(uiImage: image), preview: SharePreview("Receipt for \(title)", image: Image(uiImage: image)))
+            }
+        }
     }
 }

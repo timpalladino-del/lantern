@@ -23,6 +23,14 @@ final class Equipment {
     @Attribute(.externalStorage)
     var photoData: Data?
 
+    /// What it cost, in the phone's currency. Nil when not recorded.
+    var purchasePrice: Double?
+    /// Last day of the maker's warranty.
+    var warrantyUntil: Date?
+    /// A photo of the receipt, for a warranty claim or an insurance list.
+    @Attribute(.externalStorage)
+    var receiptData: Data?
+
     var location: StorageLocation?
 
     @Relationship(deleteRule: .cascade, inverse: \MaintenanceTask.equipment)
@@ -54,6 +62,43 @@ final class Equipment {
 
     var sortedLogs: [MaintenanceLog] {
         logs.sorted { $0.date > $1.date }
+    }
+
+    enum WarrantyStatus: Equatable {
+        case none
+        case active(daysLeft: Int)
+        case ended
+    }
+
+    /// The warranty counts through its last day.
+    func warrantyStatus(on now: Date = Date(), calendar: Calendar = .current) -> WarrantyStatus {
+        guard let end = warrantyUntil else { return .none }
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: end)).day ?? 0
+        return days < 0 ? .ended : .active(daysLeft: days)
+    }
+
+    /// "Under warranty until Mar 3, 2028", "Warranty ends in 12 days" or "Warranty ended Mar 3, 2025".
+    func warrantyLine(on now: Date = Date(), calendar: Calendar = .current) -> String? {
+        guard let end = warrantyUntil else { return nil }
+        let date = end.formatted(date: .abbreviated, time: .omitted)
+        switch warrantyStatus(on: now, calendar: calendar) {
+        case .none: return nil
+        case .ended: return "Warranty ended \(date)"
+        case .active(let days):
+            if days == 0 { return "Warranty ends today" }
+            if days <= 60 { return "Warranty ends in \(days) \(days == 1 ? "day" : "days")" }
+            return "Under warranty until \(date)"
+        }
+    }
+
+    /// What the recorded gear adds up to, and how many pieces have a price.
+    static func recordedValue(_ list: [Equipment]) -> (total: Double, priced: Int) {
+        let priced = list.compactMap(\.purchasePrice).filter { $0 > 0 }
+        return (priced.reduce(0, +), priced.count)
+    }
+
+    static func money(_ amount: Double, locale: Locale = .current) -> String {
+        amount.formatted(.currency(code: locale.currency?.identifier ?? "USD").locale(locale).precision(.fractionLength(amount == amount.rounded() ? 0 : 2)))
     }
 }
 

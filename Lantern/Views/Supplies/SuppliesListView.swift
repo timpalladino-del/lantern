@@ -18,6 +18,7 @@ struct SuppliesListView: View {
     @State private var showScanner = false
     @State private var showAdd = false
     @State private var showPacks = false
+    @State private var showImport = false
     @State private var showShopping = false
     @State private var showOut = true
     @State private var usedCount = 0
@@ -93,6 +94,7 @@ struct SuppliesListView: View {
                         Button { withAnimation { editMode = .active } } label: { Label("Select items", systemImage: "checkmark.circle") }
                         Button { showAdd = true } label: { Label("Add by hand", systemImage: "plus") }
                         Button { showPacks = true } label: { Label("Add a starter pack", systemImage: "list.bullet.rectangle") }
+                        Button { showImport = true } label: { Label("Import a spreadsheet", systemImage: "tablecells") }
                         NavigationLink { KitsView() } label: { Label("Kits and go-bags", systemImage: "backpack") }
                         Button { showShopping = true } label: { Label("Shopping list", systemImage: "cart") }
                         Divider()
@@ -125,6 +127,7 @@ struct SuppliesListView: View {
             .sheet(isPresented: $showScanner) { ScanSheet() }
             .sheet(isPresented: $showAdd) { ItemEditView() }
             .sheet(isPresented: $showPacks) { StarterPackPickerView() }
+            .sheet(isPresented: $showImport) { ImportSuppliesView().tint(Color.ink) }
             .sheet(isPresented: $showShopping) { ShoppingListView() }
             .sensoryFeedback(.impact(weight: .light), trigger: usedCount)
             .onAppear {

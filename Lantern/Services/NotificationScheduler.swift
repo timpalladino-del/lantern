@@ -28,6 +28,7 @@ final class NotificationScheduler {
                     medications: [Medication] = [],
                     digestWeekday: Int,
                     digestHour: Int,
+                    weeklyStep: String? = nil,
                     mutedCategories: Set<SupplyCategory> = NotificationScheduler.mutedCategories(),
                     now: Date = Date()) async {
         let center = UNUserNotificationCenter.current()
@@ -48,7 +49,7 @@ final class NotificationScheduler {
 
         let digest = UNMutableNotificationContent()
         digest.title = "Your week, supplies-wise"
-        digest.body = digestBody(itemCount: soon.count, taskCount: dueTasks.count, firstItem: soon.first?.name)
+        digest.body = NotificationScheduler.digestBody(itemCount: soon.count, taskCount: dueTasks.count, firstItem: soon.first?.name, weeklyStep: weeklyStep)
         digest.sound = .default
         var comps = DateComponents()
         comps.weekday = digestWeekday
@@ -245,8 +246,10 @@ final class NotificationScheduler {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [NotificationScheduler.checkInIdentifier])
     }
 
-    private func digestBody(itemCount: Int, taskCount: Int, firstItem: String?) -> String {
+    /// The weekly step leads when there is one, since it is the thing to act on.
+    nonisolated static func digestBody(itemCount: Int, taskCount: Int, firstItem: String?, weeklyStep: String? = nil) -> String {
         var parts: [String] = []
+        if let weeklyStep, !weeklyStep.isEmpty { parts.append(weeklyStep) }
         if itemCount > 0 {
             if let first = firstItem, itemCount == 1 { parts.append("Use \(first) soon.") }
             else { parts.append("\(itemCount) items to use or check.") }

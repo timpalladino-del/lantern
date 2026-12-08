@@ -15,6 +15,7 @@ struct SettingsView: View {
     @AppStorage(AppSettings.onlineLookupEnabled) private var onlineLookup = true
     @AppStorage(AppSettings.refillRemindersOff) private var refillRemindersOff = false
     @AppStorage(AppSettings.appLockEnabled) private var appLockEnabled = false
+    @State private var showImport = false
 
     @State private var exportFile: ShareableFile?
     @State private var weather = WeatherAlertStore.shared
@@ -97,8 +98,9 @@ struct SettingsView: View {
                     Button("Export supplies (CSV)") { export(ExportService.suppliesCSV(items), name: "supplies.csv") }
                     Button("Export equipment (CSV)") { export(ExportService.equipmentCSV(equipment), name: "equipment.csv") }
                     if let err = exportError { Text(err).font(.footnote).foregroundStyle(Color.ember) }
-                } header: { Text("Export") } footer: {
-                    Text("Your data is yours. Print the CSV for the binder, or open it in Numbers or Excel.")
+                    Button("Import supplies (CSV)") { showImport = true }
+                } header: { Text("Export and import") } footer: {
+                    Text("Your data is yours. Print the CSV for the binder, open it in Numbers or Excel, or bring a spreadsheet you already keep into Supplies.")
                 }
 
                 Section("About") {
@@ -113,6 +115,7 @@ struct SettingsView: View {
         .sheet(item: $exportFile) { file in
             FileShareSheet(file: file, title: "Export")
         }
+        .sheet(isPresented: $showImport) { ImportSuppliesView().tint(Color.ink) }
     }
 
     private func hourLabel(_ h: Int) -> String {
@@ -142,7 +145,8 @@ struct SettingsView: View {
     }
 
     private func reschedule() async {
-        await NotificationScheduler.shared.reschedule(items: items, tasks: tasks, medications: medications, digestWeekday: digestWeekday, digestHour: digestHour)
+        await NotificationScheduler.shared.reschedule(items: items, tasks: tasks, medications: medications, digestWeekday: digestWeekday, digestHour: digestHour,
+                                                       weeklyStep: WeeklyStep.digestLine(items: items, tasks: tasks, household: households.first))
     }
 }
 

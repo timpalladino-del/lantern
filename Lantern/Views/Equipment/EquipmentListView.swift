@@ -14,6 +14,20 @@ struct EquipmentListView: View {
         }
     }
 
+    /// "6 pieces of gear. $2,340 recorded across 4 of them." Says how to start when nothing is priced.
+    private var valueLine: String {
+        EquipmentListView.valueLine(count: equipment.count, value: Equipment.recordedValue(equipment))
+    }
+
+    static func valueLine(count: Int, value: (total: Double, priced: Int), locale: Locale = .current) -> String {
+        let pieces = count == 1 ? "1 piece of gear" : "\(count) pieces of gear"
+        guard value.priced > 0 else {
+            return "\(pieces). Add what each one cost and a photo of the receipt, and this becomes your list for insurance."
+        }
+        let across = value.priced == count ? "" : " across \(value.priced) of them"
+        return "\(pieces). \(Equipment.money(value.total, locale: locale)) recorded\(across)."
+    }
+
     var body: some View {
         SplitContainer {
             Group {
@@ -28,12 +42,14 @@ struct EquipmentListView: View {
                     }
                 } else {
                     List {
-                        ForEach(sorted, id: \.uuid) { e in
-                            NavigationLink { EquipmentDetailView(equipment: e) } label: { EquipmentRow(equipment: e) }
-                                .swipeActions {
-                                    Button(role: .destructive) { context.delete(e); try? context.save() } label: { Label("Delete", systemImage: "trash") }
-                                }
-                        }
+                        Section {
+                            ForEach(sorted, id: \.uuid) { e in
+                                NavigationLink { EquipmentDetailView(equipment: e) } label: { EquipmentRow(equipment: e) }
+                                    .swipeActions {
+                                        Button(role: .destructive) { context.delete(e); try? context.save() } label: { Label("Delete", systemImage: "trash") }
+                                    }
+                            }
+                        } footer: { Text(valueLine) }
                     }
                 }
             }

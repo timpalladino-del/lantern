@@ -144,9 +144,10 @@ struct RootView: View {
             let snapshotItems = items
             let snapshotTasks = tasks
             let snapshotMeds = medications
+            let step = WeeklyStep.digestLine(items: snapshotItems, tasks: snapshotTasks, household: households.first)
             Task { @MainActor in
                 await NotificationScheduler.shared.reschedule(items: snapshotItems, tasks: snapshotTasks, medications: snapshotMeds,
-                                                               digestWeekday: digestWeekday, digestHour: digestHour)
+                                                               digestWeekday: digestWeekday, digestHour: digestHour, weeklyStep: step)
             }
         }
     }

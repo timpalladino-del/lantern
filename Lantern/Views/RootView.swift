@@ -57,6 +57,7 @@ struct RootView: View {
         .task {
             PlanStore.shared.start()
             SeedData.ensureDefaults(in: context)
+            Medication.startCountdowns(in: context)
             if !hasSeenWelcome { showOnboarding = true }
             AppLock.shared.lockIfEnabled()
             await AppLock.shared.unlock()

@@ -111,6 +111,16 @@ final class Medication {
         return counted.addingTimeInterval(unitsOnHand / unitsPerDay * 86_400)
     }
 
+    /// Rows saved before 1.1 have a count but no date, so they would never count down or get a refill
+    /// reminder. The first time 1.1 runs, their countdown starts from that day.
+    static func startCountdowns(in context: ModelContext, now: Date = Date()) {
+        guard let all = try? context.fetch(FetchDescriptor<Medication>()) else { return }
+        let undated = all.filter { $0.supplyCountedAt == nil && $0.unitsOnHand > 0 && $0.unitsPerDay > 0 }
+        guard !undated.isEmpty else { return }
+        for m in undated { m.supplyCountedAt = now }
+        try? context.save()
+    }
+
     /// "8:00 AM, 8:00 PM" in the user's locale, or a count when no times are set.
     var scheduleSummary: String {
         if scheduleMinutes.isEmpty {

@@ -107,6 +107,27 @@ final class WeeklyStepTests: XCTestCase {
         XCTAssertEqual(NotificationScheduler.digestBody(itemCount: 1, taskCount: 0, firstItem: "Soup"), "Use Soup soon.")
     }
 
+    func testOlderMedicationsStartCountingDownOnce() throws {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let daily = Medication(name: "Metformin", dosesPerDay: 2, unitsPerDose: 1, unitsOnHand: 60)
+        let asNeeded = Medication(name: "Ibuprofen", dosesPerDay: 0, unitsOnHand: 20)
+        let empty = Medication(name: "Old script", dosesPerDay: 1, unitsOnHand: 0)
+        let dated = Medication(name: "Lisinopril", dosesPerDay: 1, unitsOnHand: 30)
+        dated.supplyCountedAt = start.addingTimeInterval(-86_400)
+        for m in [daily, asNeeded, empty, dated] { context.insert(m) }
+
+        Medication.startCountdowns(in: context, now: start)
+        XCTAssertEqual(daily.supplyCountedAt, start)
+        XCTAssertNil(asNeeded.supplyCountedAt)
+        XCTAssertNil(empty.supplyCountedAt)
+        XCTAssertEqual(dated.supplyCountedAt, start.addingTimeInterval(-86_400))
+
+        // A second run leaves the first date alone.
+        Medication.startCountdowns(in: context, now: start.addingTimeInterval(5 * 86_400))
+        XCTAssertEqual(daily.supplyCountedAt, start)
+        XCTAssertEqual(daily.runsOutOn, start.addingTimeInterval(30 * 86_400))
+    }
+
     func testStepCopyHasNoDashesOrAlarm() {
         let h = household()
         add("Water", .water, qty: 1, unit: "gal")

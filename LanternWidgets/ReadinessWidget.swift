@@ -144,12 +144,15 @@ struct BarRow: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 4) {
                 Image(systemName: line.symbol).font(.caption2).foregroundStyle(.secondary).frame(width: 14)
-                Text(line.title).font(compact ? .caption : .subheadline).lineLimit(1)
+                // The number never gives way; a long name shrinks a little before it is cut.
+                Text(line.title).font(compact ? .caption : .footnote).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 2)
                 Text(compact ? WidgetSnapshot.shortDays(line.days) : WidgetSnapshot.daysText(line.days))
-                    .font((compact ? Font.caption : Font.subheadline).weight(.semibold))
+                    .font((compact ? Font.caption : Font.footnote).weight(.semibold))
                     .monospacedDigit()
                     .lineLimit(1)
+                    .fixedSize()
+                    .layoutPriority(1)
             }
             GeometryReader { geo in
                 ZStack(alignment: .leading) {

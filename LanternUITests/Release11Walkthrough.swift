@@ -1,0 +1,185 @@
+import XCTest
+
+/// Walks the 1.1 additions on demo data and saves a screenshot of each, so a release can be looked
+/// over without tapping through by hand. Screenshots land in the folder named by SHOTS_DIR
+/// (pass it to xcodebuild as TEST_RUNNER_SHOTS_DIR).
+final class Release11Walkthrough: XCTestCase {
+    private var app: XCUIApplication!
+    private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+
+    override func setUpWithError() throws {
+        continueAfterFailure = true
+        app = XCUIApplication()
+        app.launchArguments = ["-demo", "-tab", "Home", "-plan", "family6", "-settings.hasSeenWelcome", "YES"]
+    }
+
+    private func pause(_ seconds: Double) { Thread.sleep(forTimeInterval: seconds) }
+
+    private func shot(_ name: String) {
+        let image = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: image)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        guard let dir = ProcessInfo.processInfo.environment["SHOTS_DIR"], !dir.isEmpty else { return }
+        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        try? image.pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+    }
+
+    private func text(_ fragment: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", fragment)).firstMatch
+    }
+
+    /// Swipes up until the element is on screen, a few times at most.
+    @discardableResult
+    private func reveal(_ element: XCUIElement, swipes: Int = 8) -> Bool {
+        for _ in 0..<swipes {
+            if element.exists, element.isHittable { return true }
+            app.swipeUp(velocity: .slow)
+            pause(0.4)
+        }
+        return element.exists
+    }
+
+    private func tab(_ name: String) {
+        let button = app.tabBars.buttons[name].firstMatch
+        if button.waitForExistence(timeout: 8) { button.tap() }
+        pause(1.0)
+    }
+
+    func testWalkthrough() throws {
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Home"].waitForExistence(timeout: 20))
+        pause(1.5)
+
+        // This week's step
+        XCTAssertTrue(reveal(text("This week's step")), "The weekly step section is on Home")
+        app.swipeUp(velocity: .slow)
+        pause(0.6)
+        shot("01-weekly-step")
+
+        // Gear: price, warranty and the total
+        tab("Gear")
+        let firstGear = app.cells.firstMatch
+        XCTAssertTrue(firstGear.waitForExistence(timeout: 8))
+        firstGear.tap()
+        pause(1.0)
+        app.buttons["Edit"].firstMatch.tap()
+        pause(1.0)
+        let price = app.textFields["Optional"].firstMatch
+        XCTAssertTrue(reveal(price), "The price field is in the gear editor")
+        price.tap()
+        price.typeText("1299")
+        let warranty = app.switches["Has a warranty"].firstMatch
+        if warranty.exists { warranty.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap() }
+        pause(0.8)
+        shot("02-gear-edit")
+        app.buttons["Save"].firstMatch.tap()
+        pause(1.2)
+        XCTAssertTrue(text("Price paid").waitForExistence(timeout: 5), "The detail screen shows the price")
+        XCTAssertTrue(text("$1,299").exists)
+        shot("03-gear-detail")
+        app.navigationBars.buttons.firstMatch.tap()
+        pause(1.0)
+        XCTAssertTrue(reveal(text("recorded")), "The gear list totals what is recorded")
+        shot("04-gear-total")
+
+        // Supplies: import a spreadsheet
+        tab("Supplies")
+        app.buttons["More options"].firstMatch.tap()
+        pause(0.8)
+        let importItem = app.buttons["Import a spreadsheet"].firstMatch
+        XCTAssertTrue(importItem.waitForExistence(timeout: 5), "Import is in the Supplies menu")
+        importItem.tap()
+        pause(1.2)
+        XCTAssertTrue(app.buttons["Choose a CSV file"].waitForExistence(timeout: 5))
+        shot("05-import-start")
+        app.buttons["Cancel"].firstMatch.tap()
+        pause(0.8)
+
+        // Settings: refill reminders
+        tab("Home")
+        app.swipeDown(velocity: .fast)
+        app.swipeDown(velocity: .fast)
+        app.buttons["Settings"].firstMatch.tap()
+        pause(1.0)
+        shot("06-settings-top")
+        if reveal(text("Lock with")) { shot("07-settings-lock") }
+        XCTAssertTrue(reveal(text("Import supplies (CSV)")), "Import is in Settings too")
+        shot("08-settings-import")
+        app.navigationBars.buttons.firstMatch.tap()
+        pause(0.8)
+
+        // Outage mode, then the Dynamic Island with the app in the background
+        tab("Toolkit")
+        let outage = text("Outage mode")
+        XCTAssertTrue(reveal(outage))
+        outage.tap()
+        pause(1.0)
+        let start = app.buttons["Power just went out"].firstMatch
+        if start.waitForExistence(timeout: 4) { start.tap() }
+        pause(1.5)
+        XCTAssertTrue(app.buttons["Power is back"].waitForExistence(timeout: 5), "The outage is running")
+        shot("09-outage")
+        XCUIDevice.shared.press(.home)
+        pause(3.0)
+        shot("10-dynamic-island")
+
+        // Expanded island: touch and hold the pill.
+        let island = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.03))
+        island.press(forDuration: 1.2)
+        pause(1.5)
+        shot("11-island-expanded")
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).tap()
+        pause(1.0)
+
+        // Back in the app, end the outage so the Lock Screen clears.
+        app.activate()
+        pause(1.5)
+        let back = app.buttons["Power is back"].firstMatch
+        if back.waitForExistence(timeout: 5) { back.tap() }
+        pause(1.5)
+        shot("12-outage-ended")
+    }
+
+    /// Adds the Days covered widget to the Home Screen and photographs it.
+    func testWidgetOnHomeScreen() throws {
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Home"].waitForExistence(timeout: 20))
+        pause(2.0)
+        XCUIDevice.shared.press(.home)
+        pause(2.0)
+
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)).press(forDuration: 1.6)
+        pause(1.0)
+        let edit = springboard.buttons["Edit"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 5), "The Home Screen is in edit mode")
+        edit.tap()
+        pause(0.8)
+        let add = springboard.buttons["Add Widget"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        add.tap()
+        pause(1.5)
+        let search = springboard.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("Lantern")
+        pause(1.5)
+        shot("20-widget-search")
+        let result = springboard.cells.matching(NSPredicate(format: "label CONTAINS[c] %@", "Lantern")).firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 5), "Lantern is in the widget gallery")
+        result.tap()
+        pause(1.5)
+        shot("21-widget-gallery-small")
+        springboard.swipeLeft()
+        pause(1.0)
+        shot("22-widget-gallery-medium")
+        let addButton = springboard.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Add Widget")).firstMatch
+        if addButton.waitForExistence(timeout: 4) { addButton.tap() }
+        pause(1.5)
+        let done = springboard.buttons["Done"].firstMatch
+        if done.waitForExistence(timeout: 4) { done.tap() }
+        pause(1.5)
+        shot("23-widget-on-home-screen")
+    }
+}

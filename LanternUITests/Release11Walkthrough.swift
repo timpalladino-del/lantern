@@ -68,8 +68,10 @@ final class Release11Walkthrough: XCTestCase {
         pause(1.0)
         let price = app.textFields["Optional"].firstMatch
         XCTAssertTrue(reveal(price), "The price field is in the gear editor")
-        price.tap()
-        price.typeText("1299")
+        price.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        pause(1.0)
+        if app.keyboards.count == 0 { price.tap(); pause(1.0) }
+        app.typeText("1299")
         let warranty = app.switches["Has a warranty"].firstMatch
         if warranty.exists { warranty.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap() }
         pause(0.8)

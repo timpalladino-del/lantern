@@ -66,16 +66,21 @@ final class Release11Walkthrough: XCTestCase {
         pause(1.0)
         app.buttons["Edit"].firstMatch.tap()
         pause(1.0)
+        // The warranty switch first: once the number pad is up it sits on top of the switch.
+        let warranty = app.switches["Has a warranty"].firstMatch
+        XCTAssertTrue(reveal(warranty), "The warranty switch is in the gear editor")
+        warranty.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        pause(0.8)
+        XCTAssertTrue(text("Warranty until").waitForExistence(timeout: 3), "Turning the warranty on shows its date")
+        shot("02-gear-edit")
         let price = app.textFields["Optional"].firstMatch
         XCTAssertTrue(reveal(price), "The price field is in the gear editor")
         price.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         pause(1.0)
         if app.keyboards.count == 0 { price.tap(); pause(1.0) }
         app.typeText("1299")
-        let warranty = app.switches["Has a warranty"].firstMatch
-        if warranty.exists { warranty.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap() }
-        pause(0.8)
-        shot("02-gear-edit")
+        pause(0.6)
+        shot("02b-gear-price")
         app.buttons["Save"].firstMatch.tap()
         pause(1.2)
         XCTAssertTrue(text("Price paid").waitForExistence(timeout: 5), "The detail screen shows the price")
@@ -114,12 +119,14 @@ final class Release11Walkthrough: XCTestCase {
 
         // Outage mode, then the Dynamic Island with the app in the background
         tab("Toolkit")
-        let outage = text("Outage mode")
-        XCTAssertTrue(reveal(outage))
+        // Demo data arrives with an outage already running, so the row reads either way.
+        let running = text("Power is out")
+        let outage = running.waitForExistence(timeout: 3) ? running : text("Outage mode")
+        XCTAssertTrue(reveal(outage), "Outage mode is on the Toolkit tab")
         outage.tap()
         pause(1.0)
         let start = app.buttons["Power just went out"].firstMatch
-        if start.waitForExistence(timeout: 4) { start.tap() }
+        if start.waitForExistence(timeout: 2) { start.tap() }
         pause(1.5)
         XCTAssertTrue(app.buttons["Power is back"].waitForExistence(timeout: 5), "The outage is running")
         shot("09-outage")
@@ -135,13 +142,26 @@ final class Release11Walkthrough: XCTestCase {
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).tap()
         pause(1.0)
 
+        // Lock Screen: lock, wake, photograph, then swipe back in.
+        let lock = NSSelectorFromString("pressLockButton")
+        if XCUIDevice.shared.responds(to: lock) {
+            XCUIDevice.shared.perform(lock)
+            pause(2.0)
+            XCUIDevice.shared.press(.home)
+            pause(2.5)
+            shot("12-lock-screen")
+            springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98))
+                .press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)))
+            pause(1.5)
+        }
+
         // Back in the app, end the outage so the Lock Screen clears.
         app.activate()
         pause(1.5)
         let back = app.buttons["Power is back"].firstMatch
         if back.waitForExistence(timeout: 5) { back.tap() }
         pause(1.5)
-        shot("12-outage-ended")
+        shot("13-outage-ended")
     }
 
     /// Adds the Days covered widget to the Home Screen and photographs it.

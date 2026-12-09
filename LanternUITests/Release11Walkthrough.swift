@@ -206,4 +206,62 @@ final class Release11Walkthrough: XCTestCase {
         pause(1.5)
         shot("23-widget-on-home-screen")
     }
+
+    /// Pastes a small sheet into the importer. Put it on the simulator's pasteboard first:
+    /// printf 'Item,Qty,Unit,Category,Expires\n...' | xcrun simctl pbcopy <device>
+    func testImportFromPaste() throws {
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Home"].waitForExistence(timeout: 20))
+        tab("Supplies")
+        app.buttons["More options"].firstMatch.tap()
+        pause(0.8)
+        app.buttons["Import a spreadsheet"].firstMatch.tap()
+        pause(1.2)
+        let paste = app.buttons["Paste"].firstMatch
+        XCTAssertTrue(paste.waitForExistence(timeout: 5), "The importer offers Paste")
+        paste.tap()
+        pause(1.5)
+        XCTAssertTrue(text("Ready to add").waitForExistence(timeout: 5), "A pasted sheet reaches the review step")
+        shot("30-import-review")
+        let add = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Add ")).firstMatch
+        XCTAssertTrue(reveal(add), "The review step offers to add the rows")
+        shot("31-import-add")
+        add.tap()
+        pause(1.5)
+        XCTAssertTrue(text("added").waitForExistence(timeout: 5), "The rows land in Supplies")
+        shot("32-import-done")
+    }
+
+    /// Turns the lock on, leaves and returns, and turns it off again. Needs Face ID enrolled on the
+    /// simulator and something answering the checks, for example a loop posting
+    /// com.apple.BiometricKit_Sim.pearl.match while the test runs.
+    func testLockWithFaceID() throws {
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Home"].waitForExistence(timeout: 20))
+        app.buttons["Settings"].firstMatch.tap()
+        pause(1.0)
+        let lock = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Lock with")).firstMatch
+        XCTAssertTrue(reveal(lock), "The lock is in Settings")
+        lock.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        let on = NSPredicate(format: "value == %@", "1")
+        XCTAssertEqual(XCTWaiter().wait(for: [expectation(for: on, evaluatedWith: lock)], timeout: 15), .completed, "The lock turns on after a check")
+        shot("40-lock-on")
+
+        XCUIDevice.shared.press(.home)
+        pause(2.0)
+        app.activate()
+        pause(0.4)
+        shot("41-lock-cover")
+        let cover = text("Lantern is locked")
+        let gone = NSPredicate(format: "exists == false")
+        XCTAssertEqual(XCTWaiter().wait(for: [expectation(for: gone, evaluatedWith: cover)], timeout: 20), .completed, "A passing check uncovers the app")
+        pause(1.0)
+        shot("42-unlocked")
+
+        // Leave the simulator as it was found.
+        XCTAssertTrue(reveal(lock))
+        lock.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        let off = NSPredicate(format: "value == %@", "0")
+        XCTAssertEqual(XCTWaiter().wait(for: [expectation(for: off, evaluatedWith: lock)], timeout: 15), .completed, "The lock turns off after a check")
+    }
 }

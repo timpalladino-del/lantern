@@ -40,7 +40,9 @@ final class ProfileExchangeTests: XCTestCase {
         XCTAssertEqual(q.name, "Maria")
         XCTAssertEqual(q.medications.count, 1)
         XCTAssertEqual(q.medications[0].pharmacy, "CVS")
-        XCTAssertEqual(q.medications[0].daysOfSupply, 24)
+        // The count starts ticking down the moment it is imported, so compare to the minute.
+        XCTAssertEqual(q.medications[0].daysOfSupply ?? 0, 24, accuracy: 0.001)
+        XCTAssertNotNil(q.medications[0].supplyCountedAt)
     }
 
     func testRequestURLRoutesToBuilder() {

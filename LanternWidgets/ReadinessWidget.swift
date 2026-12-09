@@ -72,29 +72,33 @@ struct ReadinessWidgetView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
+    /// The rows get a little more than half: "Medication" and its days need the room, the step wraps.
     private func medium(_ s: WidgetSnapshot) -> some View {
-        HStack(alignment: .top, spacing: 16) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Days covered").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                ForEach(s.lines(at: entry.date)) { line in
-                    BarRow(line: line, fraction: s.fraction(line), compact: false)
+        GeometryReader { geo in
+            let gap: CGFloat = 14
+            HStack(alignment: .top, spacing: gap) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Days covered").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    ForEach(s.lines(at: entry.date)) { line in
+                        BarRow(line: line, fraction: s.fraction(line), compact: false)
+                    }
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(width: max(0, (geo.size.width - gap) * 0.57), alignment: .leading)
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text("This week").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                if let step = s.stepTitle {
-                    Image(systemName: s.stepSymbol ?? "checklist").font(.title3).foregroundStyle(Color.widgetInk)
-                    Text(step).font(.subheadline.weight(.semibold)).lineLimit(3).minimumScaleFactor(0.85)
-                } else {
-                    Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(Color.widgetMoss)
-                    Text("Nothing to do. You are covered for \(s.targetDays) days.").font(.subheadline).lineLimit(3).minimumScaleFactor(0.85)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("This week").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    if let step = s.stepTitle {
+                        Image(systemName: s.stepSymbol ?? "checklist").font(.title3).foregroundStyle(Color.widgetInk)
+                        Text(step).font(.subheadline.weight(.semibold)).lineLimit(3).minimumScaleFactor(0.85)
+                    } else {
+                        Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(Color.widgetMoss)
+                        Text("Nothing to do. You are covered for \(s.targetDays) days.").font(.subheadline).lineLimit(3).minimumScaleFactor(0.85)
+                    }
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -146,7 +150,7 @@ struct BarRow: View {
                 Image(systemName: line.symbol).font(.caption2).foregroundStyle(.secondary).frame(width: 14)
                 // The number never gives way. No scale factor on the name: beside a spacer it shrinks
                 // short names like Food even when there is room.
-                Text(line.title).font(compact ? .caption : .footnote).lineLimit(1)
+                Text(line.title).font(compact ? .caption : .footnote).lineLimit(1).allowsTightening(true)
                 Spacer(minLength: 2)
                 Text(compact ? WidgetSnapshot.shortDays(line.days) : WidgetSnapshot.daysText(line.days))
                     .font((compact ? Font.caption : Font.footnote).weight(.semibold))

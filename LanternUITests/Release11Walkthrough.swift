@@ -78,6 +78,8 @@ final class Release11Walkthrough: XCTestCase {
         price.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         pause(1.0)
         if app.keyboards.count == 0 { price.tap(); pause(1.0) }
+        // Demo data keeps what an earlier run saved, so empty the field before typing.
+        app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 14))
         app.typeText("1299")
         pause(0.6)
         shot("02b-gear-price")

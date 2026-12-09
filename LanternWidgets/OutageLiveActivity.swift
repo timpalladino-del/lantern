@@ -13,23 +13,32 @@ struct OutageLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label("Power out", systemImage: "powerplug.fill").font(.caption.weight(.semibold))
-                }
-                DynamicIslandExpandedRegion(.trailing) {
-                    Text(context.attributes.startedAt, style: .time).font(.caption).foregroundStyle(.secondary)
+                    Label("Power out", systemImage: "powerplug.fill")
+                        .font(.caption.weight(.semibold))
+                        .padding(.leading, 6)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    HStack(spacing: 12) {
-                        OutageClock(title: "Fridge", symbol: "refrigerator.fill", deadline: context.state.fridgeDeadline, pastText: "Past 4 hours")
-                        OutageClock(title: context.state.freezerIsFull ? "Freezer, full" : "Freezer, half full", symbol: "snowflake",
-                                    deadline: context.state.freezerDeadline, pastText: "Check it")
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 12) {
+                            OutageClock(title: "Fridge", symbol: "refrigerator.fill", deadline: context.state.fridgeDeadline, pastText: "Past 4 hours")
+                            OutageClock(title: context.state.freezerIsFull ? "Freezer, full" : "Freezer, half full", symbol: "snowflake",
+                                        deadline: context.state.freezerDeadline, pastText: "Check it")
+                        }
+                        // The corner regions beside the camera are too narrow for a time, so it sits here.
+                        Text("Since \(context.attributes.startedAt.formatted(date: .omitted, time: .shortened)). \(context.state.fridgeDeadline > Date() ? "Keep both doors shut." : "Never taste to check.")")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
                     }
+                    .padding(.horizontal, 6)
                 }
             } compactLeading: {
                 Image(systemName: "refrigerator.fill").foregroundStyle(Color.widgetAmberOnNight)
             } compactTrailing: {
-                OutageCountdown(deadline: next(context.state), pastText: "Check")
-                    .frame(maxWidth: 52)
+                // Small and fixed in width: a timer otherwise asks for the whole island and gets cut short.
+                OutageCountdown(deadline: next(context.state), pastText: "Check", alignment: .trailing)
+                    .font(.caption2.weight(.semibold))
+                    .frame(width: 58, alignment: .trailing)
             } minimal: {
                 Image(systemName: "powerplug.fill").foregroundStyle(Color.widgetAmberOnNight)
             }
@@ -89,12 +98,13 @@ struct OutageClock: View {
 struct OutageCountdown: View {
     let deadline: Date
     let pastText: String
+    var alignment: TextAlignment = .leading
 
     var body: some View {
         if deadline > Date() {
             Text(timerInterval: Date()...deadline, countsDown: true)
                 .monospacedDigit()
-                .multilineTextAlignment(.leading)
+                .multilineTextAlignment(alignment)
         } else {
             Text(pastText)
         }

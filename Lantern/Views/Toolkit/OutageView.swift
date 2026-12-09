@@ -222,11 +222,19 @@ struct ClockRow: View {
                         .font(.subheadline.weight(.semibold)).monospacedDigit()
                         .foregroundStyle(remaining > 0 ? Color.moss : Color.ember)
                 }
-                Text(remaining > 0 ? "\(safeText) \(deadline.formatted(date: .omitted, time: .shortened))." : pastText)
+                Text(remaining > 0 ? "\(safeText) \(ClockRow.untilText(deadline, now: now))." : pastText)
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
         .padding(.vertical, 2)
+    }
+
+    /// The time alone when the deadline is today; the weekday too when it is not, so a freezer that
+    /// holds for two days does not read as if it ends this afternoon.
+    static func untilText(_ deadline: Date, now: Date, calendar: Calendar = .current) -> String {
+        calendar.isDate(deadline, inSameDayAs: now)
+            ? deadline.formatted(date: .omitted, time: .shortened)
+            : deadline.formatted(.dateTime.weekday(.wide).hour().minute())
     }
 
     private func remainingText(_ s: TimeInterval) -> String {

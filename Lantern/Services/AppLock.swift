@@ -98,7 +98,7 @@ struct LockCoverView: View {
             VStack(spacing: 18) {
                 Image(systemName: "lock.fill")
                     .font(.system(size: 44, weight: .semibold))
-                    .foregroundStyle(Color.glow)
+                    .foregroundStyle(.white)
                 Text("Lantern is locked")
                     .font(.title2.weight(.semibold))
                     .foregroundStyle(.white)

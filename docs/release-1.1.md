@@ -1,6 +1,6 @@
 # Lantern 1.1
 
-Version 1.1, build 13. Six additions, picked from what people praise in apps like this one and what
+Version 1.1, build 14. Six additions, picked from what people praise in apps like this one and what
 they ask for in their reviews. Household sharing across phones is deliberately not in this release,
 because it changes the promise that nothing leaves the phone. It gets its own release and its own
 privacy review.

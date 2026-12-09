@@ -33,14 +33,14 @@ struct OutageLiveActivity: Widget {
                     .padding(.horizontal, 6)
                 }
             } compactLeading: {
-                Image(systemName: "refrigerator.fill").foregroundStyle(Color.widgetAmberOnNight)
+                Image(systemName: "refrigerator.fill").foregroundStyle(.white)
             } compactTrailing: {
                 // Small and fixed in width: a timer otherwise asks for the whole island and gets cut short.
                 OutageCountdown(deadline: next(context.state), pastText: "Check", alignment: .trailing)
                     .font(.caption2.weight(.semibold))
                     .frame(width: 58, alignment: .trailing)
             } minimal: {
-                Image(systemName: "powerplug.fill").foregroundStyle(Color.widgetAmberOnNight)
+                Image(systemName: "powerplug.fill").foregroundStyle(.white)
             }
             .widgetURL(URL(string: "lantern://outage"))
         }

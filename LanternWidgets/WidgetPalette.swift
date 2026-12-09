@@ -18,5 +18,4 @@ extension Color {
     static let widgetBackground = pair(light: 0xFFFFFF, dark: 0x1C2436)
     /// The dark navy from the app icon, for the Lock Screen clocks in either appearance.
     static let widgetNight = Color(red: 0x14 / 255, green: 0x1B / 255, blue: 0x2B / 255)
-    static let widgetAmberOnNight = Color(red: 0xF5 / 255, green: 0xB0 / 255, blue: 0x41 / 255)
 }

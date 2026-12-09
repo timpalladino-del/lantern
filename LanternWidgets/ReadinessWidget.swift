@@ -144,8 +144,9 @@ struct BarRow: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 4) {
                 Image(systemName: line.symbol).font(.caption2).foregroundStyle(.secondary).frame(width: 14)
-                // The number never gives way; a long name shrinks a little before it is cut.
-                Text(line.title).font(compact ? .caption : .footnote).lineLimit(1).minimumScaleFactor(0.8)
+                // The number never gives way. No scale factor on the name: beside a spacer it shrinks
+                // short names like Food even when there is room.
+                Text(line.title).font(compact ? .caption : .footnote).lineLimit(1)
                 Spacer(minLength: 2)
                 Text(compact ? WidgetSnapshot.shortDays(line.days) : WidgetSnapshot.daysText(line.days))
                     .font((compact ? Font.caption : Font.footnote).weight(.semibold))

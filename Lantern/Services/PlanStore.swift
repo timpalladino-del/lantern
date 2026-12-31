@@ -127,6 +127,9 @@ final class PlanStore {
 
     func start() {
         #if DEBUG
+        // Hosting the unit tests: StoreKit binds to whichever store it is asked about first, so the app
+        // stays quiet and lets a test open its local store before anything else does.
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return }
         let args = ProcessInfo.processInfo.arguments
         if let i = args.firstIndex(of: "-plan"), i + 1 < args.count {
             debugPlan = ["free": .free, "duo": .duo, "family6": .family6, "family10": .family10, "group50": .group50, "wholehouse": .wholeHouse][args[i + 1]]

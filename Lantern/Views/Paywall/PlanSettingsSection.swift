@@ -10,13 +10,13 @@ struct PlanSettingsSection: View {
             LabeledContent("Plan", value: store.plan.title)
             if store.plan < Plan.sold {
                 Button(store.plan.isPaid ? "Switch to \(Plan.sold.title)" : "Unlock \(Plan.sold.title)") { showPaywall = true }
+                    .sheet(isPresented: $showPaywall) { PaywallView(reason: .plans).tint(Color.ink) }
             }
             if store.hasYearlyPlan {
                 Link("Manage subscription", destination: URL(string: "https://apps.apple.com/account/subscriptions")!)
             }
             Button("Restore purchases") { Task { await store.restore() } }
         } header: { Text("Your plan") } footer: { Text(footer) }
-        .sheet(isPresented: $showPaywall) { PaywallView(reason: .plans).tint(Color.ink) }
     }
 
     private var footer: String {

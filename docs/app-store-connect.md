@@ -235,3 +235,13 @@ people who hold them and come off sale once 1.1 is live.
   Existing subscribers keep their plan; the app still honors those product IDs."
 - The first in-app purchase of a new type has to go to review attached to an app version: on the 1.1
   version page, under In-App Purchases and Subscriptions, select Whole House before submitting.
+
+State on December 31, 2026: product 6854807720 created through the API with
+`docs/launch/tools/asc_wholehouse.py` and reads Ready to Submit. Build 15 is attached to the 1.1 draft
+with the new What's New, description and review notes. Review submission fdcba5c0 is open with the
+version in it and has not been sent. The API refuses to add the product
+(`FIRST_NON_CONSUMABLE_MUST_BE_SUBMITTED_ON_VERSION`), so it is selected on the version page in the
+web interface, then the submission is sent.
+
+Testing: the purchase tests (`LanternTests/WholeHouseStoreTests`, `LanternUITests/WholeHousePurchase`)
+need an iOS 27 simulator. On the iOS 26.5 simulator the local StoreKit store refuses the test session.

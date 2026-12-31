@@ -1,26 +1,15 @@
 import SwiftUI
 import StoreKit
 
-/// One sheet for every upgrade moment. Ink buttons, never amber. Never shown inside the Toolkit.
+/// One sheet for every upgrade moment. One thing to buy: Whole House, paid once.
+/// Ink buttons, never amber. Never shown inside the Toolkit.
 struct PaywallView: View {
     let reason: PaywallReason
     @Environment(\.dismiss) private var dismiss
     @State private var store = PlanStore.shared
-    @State private var selected: Plan = .duo
     @State private var purchased = false
 
-    private var offered: [Plan] {
-        // Duo leads when one or two people are involved; Family leads once there are three.
-        var plans: [Plan] = [.duo, .family6]
-        switch reason {
-        case .moreThanTwo: plans = [.family6, .family10]
-        case .moreThanSix: plans = [.family10]
-        case .plans, .feature: plans = [.duo, .family6, .family10]
-        default: break
-        }
-        if PlanStore.showsGroupTier { plans.append(.group50) }
-        return plans.filter { $0 > store.plan }
-    }
+    private let offer = Plan.sold
 
     var body: some View {
         NavigationStack {
@@ -28,11 +17,7 @@ struct PaywallView: View {
                 VStack(alignment: .leading, spacing: 22) {
                     header
                     bullets
-                    VStack(spacing: 10) {
-                        ForEach(offered, id: \.self) { plan in
-                            PlanCard(plan: plan, price: store.price(for: plan), isSelected: selected == plan) { selected = plan }
-                        }
-                    }
+                    OfferCard(plan: offer, price: store.price(for: offer))
                     cta
                     legal
                 }
@@ -44,11 +29,10 @@ struct PaywallView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Not now") { dismiss() } }
             }
             .onAppear {
-                if let first = offered.first { selected = first }
                 if store.products.isEmpty { Task { await store.loadProducts() } }
             }
             .onChange(of: store.plan) { _, newPlan in
-                if newPlan >= selected { purchased = true; dismiss() }
+                if newPlan >= offer { purchased = true; dismiss() }
             }
             .sensoryFeedback(.success, trigger: purchased)
         }
@@ -73,54 +57,51 @@ struct PaywallView: View {
             return whole <= 0 ? "Lantern covers one person." : "Your household is covered for \(whole) day\(whole == 1 ? "" : "s")."
         case .secondPerson(nil): return "Lantern covers one person."
         case .itemLimit: return "You've tracked \(PlanStore.freeItemLimit) items. That's a real pantry."
-        case .moreThanTwo: return "Three or more in the house? Family has room."
-        case .moreThanSix: return "More than six people? Family 10 has room."
-        case .feature(let f): return "\(f) comes with \(offered.first?.title ?? "a plan")."
-        case .plans: return "Pay when the house grows."
+        case .morePeople: return "\(offer.title) has room for everyone."
+        case .feature(let f): return "\(f) comes with \(offer.title)."
+        case .plans: return "Pay once. Cover the whole house."
         }
     }
 
     private var subhead: String {
         switch reason {
-        case .secondPerson: return "Duo covers the two of you. Family covers the whole house. Either way: everyone's medications, a card you can hand to whoever is helping, and no item limit."
-        case .itemLimit: return "Duo keeps going: unlimited items, a second person when you want one, and reminders for the gear that keeps you safe."
-        case .moreThanTwo: return "Everything in Duo, for up to six people in one house. The App Store credits what is left on Duo."
-        case .moreThanSix: return "Everything in Family 6, for up to ten people in one house."
-        case .feature: return "Duo covers two people, Family covers the whole house. Everything in the Toolkit stays free."
-        case .plans: return "Duo covers two people, Family covers the whole house. Everything in the Toolkit stays free, always."
+        case .secondPerson: return "\(offer.title) covers everyone under your roof: everyone's medications, a card you can hand to whoever is helping, and no item limit. You pay once and it stays yours."
+        case .itemLimit: return "\(offer.title) keeps going: unlimited items, everyone in the house, and reminders for the gear that keeps you safe. You pay once and it stays yours."
+        case .morePeople: return "One payment covers everyone in the house, with no limit on people. Once you have it, you can cancel your yearly plan so it does not renew."
+        case .feature: return "One payment covers everyone in the house. Everything in the Toolkit stays free."
+        case .plans: return store.hasYearlyPlan
+            ? "One payment covers everyone in the house, with no limit on people. Once you have it, you can cancel your yearly plan so it does not renew."
+            : "One payment covers everyone in the house. No subscription. Everything in the Toolkit stays free, always."
         }
     }
 
     private var bullets: some View {
         VStack(alignment: .leading, spacing: 12) {
-            PaywallBullet(symbol: "person.2.fill", text: "Everyone the plan covers, with medications and medication cards")
-            PaywallBullet(symbol: "shippingbox.fill", text: "Unlimited supplies, not 50")
+            PaywallBullet(symbol: "person.2.fill", text: "Everyone in the house, with medications and medication cards")
+            PaywallBullet(symbol: "shippingbox.fill", text: "Unlimited supplies, not \(PlanStore.freeItemLimit)")
             PaywallBullet(symbol: "paperplane.fill", text: "Profile links, so family fills in their own details")
             PaywallBullet(symbol: "wrench.and.screwdriver.fill", text: "Reminders for the generator, alarms and extinguisher")
-            PaywallBullet(symbol: "flashlight.on.fill", text: "The Toolkit stays free on every plan, always", muted: true)
+            PaywallBullet(symbol: "flashlight.on.fill", text: "The Toolkit stays free for everyone, always", muted: true)
         }
     }
 
     private var cta: some View {
         VStack(spacing: 10) {
             Button {
-                Task { await store.purchase(selected) }
+                Task { await store.purchase(offer) }
             } label: {
                 HStack {
                     if store.isWorking { ProgressView().tint(.white) }
-                    Text(store.trialEligible ? "Start 7-day free trial" : "Subscribe to \(selected.title)")
-                        .font(.headline)
+                    Text("Unlock \(offer.title)").font(.headline)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
             }
             .buttonStyle(.borderedProminent)
             .tint(Color.ink)
-            .disabled(store.isWorking || offered.isEmpty)
+            .disabled(store.isWorking)
 
-            Text(store.trialEligible
-                 ? "Then \(store.price(for: selected)) a year. Cancel anytime in Settings before the trial ends and you pay nothing."
-                 : "\(store.price(for: selected)) a year. Cancel anytime in Settings.")
+            Text("\(store.price(for: offer)) once. No subscription, nothing to cancel.")
                 .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
 
             if let err = store.lastError {
@@ -135,7 +116,7 @@ struct PaywallView: View {
 
     private var legal: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Payment is charged to your Apple ID at confirmation. The subscription renews yearly unless cancelled at least 24 hours before the end of the current period. Manage or cancel in Settings → Apple ID → Subscriptions. Shared with your Apple Family Sharing group.")
+            Text("Payment is charged to your Apple Account at confirmation. This is a one-time purchase, not a subscription, and it does not renew. Shared with your Apple Family Sharing group.")
             HStack(spacing: 14) {
                 Link("Privacy", destination: Legal.privacy)
                 Link("Terms", destination: Legal.terms)
@@ -164,37 +145,28 @@ private struct PaywallBullet: View {
     }
 }
 
-private struct PlanCard: View {
+/// What is on offer and what it costs. Nothing to choose, so nothing to tap.
+private struct OfferCard: View {
     let plan: Plan
     let price: String
-    let isSelected: Bool
-    let onTap: () -> Void
-
-    private var detail: String { plan.peopleLine }
 
     var body: some View {
-        Button(action: onTap) {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(plan.title).font(.headline)
-                    Text(detail).font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(price).font(.headline)
-                    Text("per year").font(.caption2).foregroundStyle(.secondary)
-                }
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isSelected ? Color.ink : Color.secondary)
-                    .padding(.leading, 6)
+        HStack {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(plan.title).font(.headline)
+                Text(plan.peopleLine).font(.caption).foregroundStyle(.secondary)
             }
-            .padding(14)
-            .background(RoundedRectangle(cornerRadius: 14).fill(Color(.secondarySystemGroupedBackground)))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(isSelected ? Color.ink : Color.clear, lineWidth: 2))
+            Spacer()
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(price).font(.headline)
+                Text("one time").font(.caption2).foregroundStyle(.secondary)
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityLabel("\(plan.title), \(price) per year, \(detail)")
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 14).fill(Color(.secondarySystemGroupedBackground)))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.ink, lineWidth: 2))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(plan.title), \(price), one time, \(plan.peopleLine)")
     }
 }
 

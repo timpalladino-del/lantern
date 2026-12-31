@@ -121,14 +121,14 @@ struct ImportSuppliesView: View {
                         Button { add(r.rows, limit: room) } label: { Text(room == 1 ? "Add the first item" : "Add the first \(room) items").frame(maxWidth: .infinity) }
                             .buttonStyle(.borderedProminent)
                     }
-                    Button("See plans") { paywall = .itemLimit }
+                    Button("Unlock \(Plan.sold.title)") { paywall = .itemLimit }
                 }
                 Button("Choose another file") { reset() }
             } footer: {
                 if room < count {
                     Text(room == 0
-                         ? "Your plan holds \(PlanStore.freeItemLimit) items and it is full. A plan has no item limit."
-                         : "Your plan has room for \(room) more of its \(PlanStore.freeItemLimit) items. A plan has no item limit.")
+                         ? "You have reached the \(PlanStore.freeItemLimit) items that come with Lantern. \(Plan.sold.title) has no item limit."
+                         : "There is room for \(room) more of the \(PlanStore.freeItemLimit) items that come with Lantern. \(Plan.sold.title) has no item limit.")
                 }
             }
             .listRowBackground(Color.clear)

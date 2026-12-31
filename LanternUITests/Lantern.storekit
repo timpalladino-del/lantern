@@ -1,10 +1,22 @@
 {
   "identifier" : "7A1E2C3D-0000-4000-8000-00000000A001",
-  "nonRenewingSubscriptions" : [
-
-  ],
+  "nonRenewingSubscriptions" : [],
   "products" : [
-
+    {
+      "displayPrice" : "15.99",
+      "familyShareable" : true,
+      "internalID" : "6B0000000021",
+      "localizations" : [
+        {
+          "description" : "Everyone in your house, unlimited supplies. Pay once.",
+          "displayName" : "Whole House",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "io.kismetstudio.lantern.wholehouse",
+      "referenceName" : "Whole House",
+      "type" : "NonConsumable"
+    }
   ],
   "settings" : {
     "_applicationInternalID" : "",
@@ -12,26 +24,18 @@
     "_failTransactionsEnabled" : false,
     "_lastSynchronizedDate" : 0,
     "_locale" : "en_US",
-    "_storefront" : "USA",
-    "_storeKitErrors" : [
-
-    ]
+    "_storeKitErrors" : [],
+    "_storefront" : "USA"
   },
   "subscriptionGroups" : [
     {
       "id" : "21500001",
-      "localizations" : [
-
-      ],
+      "localizations" : [],
       "name" : "Lantern Plan",
       "subscriptions" : [
         {
-          "adHocOffers" : [
-
-          ],
-          "codeOffers" : [
-
-          ],
+          "adHocOffers" : [],
+          "codeOffers" : [],
           "displayPrice" : "7.99",
           "familyShareable" : true,
           "groupNumber" : 4,
@@ -55,12 +59,8 @@
           "type" : "RecurringSubscription"
         },
         {
-          "adHocOffers" : [
-
-          ],
-          "codeOffers" : [
-
-          ],
+          "adHocOffers" : [],
+          "codeOffers" : [],
           "displayPrice" : "12.99",
           "familyShareable" : true,
           "groupNumber" : 3,
@@ -84,12 +84,8 @@
           "type" : "RecurringSubscription"
         },
         {
-          "adHocOffers" : [
-
-          ],
-          "codeOffers" : [
-
-          ],
+          "adHocOffers" : [],
+          "codeOffers" : [],
           "displayPrice" : "19.99",
           "familyShareable" : true,
           "groupNumber" : 2,
@@ -113,12 +109,8 @@
           "type" : "RecurringSubscription"
         },
         {
-          "adHocOffers" : [
-
-          ],
-          "codeOffers" : [
-
-          ],
+          "adHocOffers" : [],
+          "codeOffers" : [],
           "displayPrice" : "49.99",
           "familyShareable" : true,
           "groupNumber" : 1,

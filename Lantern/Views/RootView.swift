@@ -203,7 +203,7 @@ struct RootView: View {
         case "paywall-items":
             paywallReason = .itemLimit
         case "paywall-three":
-            paywallReason = .moreThanTwo
+            paywallReason = .morePeople
         case "paywall-plans":
             paywallReason = .plans
         case "medication", "medication-middle", "medication-bottom":

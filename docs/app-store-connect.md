@@ -217,3 +217,21 @@ review" right after creation, which is Apple Ads checking the new app, so nothin
   set at the campaign level, exact, so they cover every ad group.
 - Not done: the Core campaign was meant to be paused until day 3 and is not paused; ad group B "Category"
   (15 keywords at $1.50) is not built. A permission check stopped the session at that point.
+
+## Whole House, the one-time purchase (version 1.1)
+
+From 1.1 Lantern sells one thing, a non-consumable. The yearly plans stay in App Store Connect for the
+people who hold them and come off sale once 1.1 is live.
+
+| Reference name | Product ID | Type | US price | Display name | Description |
+| --- | --- | --- | --- | --- | --- |
+| Whole House | `io.kismetstudio.lantern.wholehouse` | Non-consumable | $15.99 | Whole House | Everyone in your home, unlimited supplies. |
+
+- Family Sharing on. It cannot be turned off again once it is on.
+- Availability: United States only, like the app.
+- Review screenshot: the paywall from build 15.
+- Review note: "Lantern 1.1 replaces its yearly subscriptions with a single non-consumable, Whole House.
+  To see it: add a second person on the Home tab, or open Settings, Your plan, Unlock Whole House.
+  Existing subscribers keep their plan; the app still honors those product IDs."
+- The first in-app purchase of a new type has to go to review attached to an app version: on the 1.1
+  version page, under In-App Purchases and Subscriptions, select Whole House before submitting.

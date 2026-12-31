@@ -1,11 +1,16 @@
 import Foundation
 import StoreKit
 
-/// The ladder. Free is one person and 50 items. Duo is two people. Everything in the Toolkit is free on every plan.
+/// What a household has. Free is one person and 50 items. Whole House is one payment and covers everyone.
+/// Duo, Family 6 and Family 10 are the yearly plans sold before 1.1: no longer offered, still honored.
+/// Everything in the Toolkit is free either way.
 enum Plan: Int, Comparable, CaseIterable {
-    case free = 0, duo, family6, family10, group50
+    case free = 0, duo, family6, family10, group50, wholeHouse
 
     static func < (a: Plan, b: Plan) -> Bool { a.rawValue < b.rawValue }
+
+    /// The one thing on sale.
+    static let sold: Plan = .wholeHouse
 
     var productID: String? {
         switch self {
@@ -14,6 +19,7 @@ enum Plan: Int, Comparable, CaseIterable {
         case .family6: return "io.kismetstudio.lantern.family6"
         case .family10: return "io.kismetstudio.lantern.family10"
         case .group50: return "io.kismetstudio.lantern.group50"
+        case .wholeHouse: return "io.kismetstudio.lantern.wholehouse"
         }
     }
 
@@ -29,21 +35,27 @@ enum Plan: Int, Comparable, CaseIterable {
         case .family6: return "Family 6"
         case .family10: return "Family 10"
         case .group50: return "Group 50"
+        case .wholeHouse: return "Whole House"
         }
     }
 
+    /// Whole House has no ceiling.
     var maxPeople: Int {
         switch self {
         case .free: return 1
         case .duo: return 2
         case .family6: return 6
         case .family10, .group50: return 10
+        case .wholeHouse: return .max
         }
     }
 
     var isPaid: Bool { self != .free }
 
-    /// One line under the plan name, used by the paywall cards and Settings.
+    /// A yearly plan from before 1.1. It renews until its owner cancels it.
+    var isYearly: Bool { isPaid && self != .wholeHouse }
+
+    /// One line under the plan name, used by the paywall and Settings.
     var peopleLine: String {
         switch self {
         case .free: return "One person, \(PlanStore.freeItemLimit) items, the whole Toolkit"
@@ -51,13 +63,11 @@ enum Plan: Int, Comparable, CaseIterable {
         case .family6: return "Up to 6 people in your house"
         case .family10: return "Up to 10 people in your house"
         case .group50: return "Up to 50 households, for organizers"
+        case .wholeHouse: return "Everyone in your house, unlimited supplies"
         }
     }
 
-    /// The plan a household of this size moves to from the current one.
-    func next(forPeople n: Int) -> Plan { max(Plan.needed(forPeople: n), self == .free ? .duo : .family6) }
-
-    /// Fallback prices for when the App Store has not answered yet.
+    /// Fallback price for when the App Store has not answered yet.
     var fallbackPrice: String {
         switch self {
         case .free: return "$0"
@@ -65,15 +75,8 @@ enum Plan: Int, Comparable, CaseIterable {
         case .family6: return "$12.99"
         case .family10: return "$19.99"
         case .group50: return "$49.99"
+        case .wholeHouse: return "$15.99"
         }
-    }
-
-    /// The smallest plan that covers this many people in one house.
-    static func needed(forPeople n: Int) -> Plan {
-        if n <= 1 { return .free }
-        if n <= 2 { return .duo }
-        if n <= 6 { return .family6 }
-        return .family10
     }
 }
 
@@ -81,8 +84,8 @@ enum Plan: Int, Comparable, CaseIterable {
 enum PaywallReason: Identifiable, Equatable {
     case secondPerson(coveredDays: Double?)
     case itemLimit
-    case moreThanTwo
-    case moreThanSix
+    /// A yearly plan from before 1.1 that the household has outgrown.
+    case morePeople
     case feature(String)
     case plans
 
@@ -90,28 +93,28 @@ enum PaywallReason: Identifiable, Equatable {
         switch self {
         case .secondPerson: return "secondPerson"
         case .itemLimit: return "itemLimit"
-        case .moreThanTwo: return "moreThanTwo"
-        case .moreThanSix: return "moreThanSix"
+        case .morePeople: return "morePeople"
         case .feature(let f): return "feature-\(f)"
         case .plans: return "plans"
         }
     }
 }
 
-/// StoreKit 2. One subscription group, yearly, 7-day free trial on first purchase.
-/// No account: the entitlement lives in the App Store receipt and is shared through Family Sharing.
+/// StoreKit 2. One non-consumable, Whole House, bought once. The yearly plans sold before 1.1 still count
+/// for as long as they are active. No account: the entitlement lives in the App Store receipt and is
+/// shared through Family Sharing.
 @MainActor
 @Observable
 final class PlanStore {
     static let shared = PlanStore()
     nonisolated static let freeItemLimit = 50
     nonisolated static let freeKitLimit = 1
-    /// Group 50 exists in App Store Connect but is not sold until group features ship.
-    nonisolated static let showsGroupTier = false
 
     private(set) var plan: Plan = .free
+    /// True while a yearly plan from before 1.1 is still active, whatever else is owned.
+    /// Settings uses it to point at "Manage subscription" so nobody pays for both by accident.
+    private(set) var hasYearlyPlan = false
     private(set) var products: [Product] = []
-    private(set) var trialEligible = true
     private(set) var isWorking = false
     var lastError: String?
     /// Set by a view that cannot present a sheet itself (it is dismissing). RootView presents it.
@@ -126,7 +129,7 @@ final class PlanStore {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
         if let i = args.firstIndex(of: "-plan"), i + 1 < args.count {
-            debugPlan = ["free": .free, "duo": .duo, "family6": .family6, "family10": .family10, "group50": .group50][args[i + 1]]
+            debugPlan = ["free": .free, "duo": .duo, "family6": .family6, "family10": .family10, "group50": .group50, "wholehouse": .wholeHouse][args[i + 1]]
         }
         #endif
         updates = Task { [weak self] in
@@ -142,13 +145,10 @@ final class PlanStore {
     }
 
     func loadProducts() async {
-        let ids = Plan.allCases.compactMap(\.productID)
+        guard let id = Plan.sold.productID else { return }
         do {
-            let fetched = try await Product.products(for: ids)
-            products = fetched.sorted { (Plan(productID: $0.id) ?? .free) < (Plan(productID: $1.id) ?? .free) }
-            if let first = products.first?.subscription {
-                trialEligible = await first.isEligibleForIntroOffer
-            }
+            products = try await Product.products(for: [id])
+            if !products.isEmpty { lastError = nil }
         } catch {
             lastError = "The App Store didn't answer. Check your connection and try again."
         }
@@ -157,12 +157,16 @@ final class PlanStore {
     /// Highest active entitlement wins.
     func refresh() async {
         var best = Plan.free
+        var yearly = false
         for await result in Transaction.currentEntitlements {
             guard case .verified(let t) = result, t.revocationDate == nil else { continue }
-            if let p = Plan(productID: t.productID), p > best { best = p }
+            guard let p = Plan(productID: t.productID) else { continue }
+            if p.isYearly { yearly = true }
+            if p > best { best = p }
         }
-        if let debugPlan { best = debugPlan }
+        if let debugPlan { best = debugPlan; yearly = debugPlan.isYearly }
         plan = best
+        hasYearlyPlan = yearly
     }
 
     func product(for plan: Plan) -> Product? {
@@ -176,12 +180,14 @@ final class PlanStore {
     /// Returns true when the purchase went through (or was already owned).
     @discardableResult
     func purchase(_ target: Plan) async -> Bool {
-        guard let product = product(for: target) else {
-            lastError = "That plan isn't available right now."
-            return false
-        }
         isWorking = true
         defer { isWorking = false }
+        lastError = nil
+        if product(for: target) == nil { await loadProducts() }
+        guard let product = product(for: target) else {
+            lastError = "The App Store didn't answer. Check your connection and try again."
+            return false
+        }
         do {
             let result = try await product.purchase()
             switch result {
@@ -189,7 +195,10 @@ final class PlanStore {
                 if case .verified(let t) = verification { await t.finish() }
                 await refresh()
                 return plan >= target
-            case .userCancelled, .pending:
+            case .pending:
+                lastError = "Waiting for approval. Whole House unlocks as soon as it comes through."
+                return false
+            case .userCancelled:
                 return false
             @unknown default:
                 return false
@@ -233,10 +242,6 @@ final class PlanStore {
 
     func reasonForAdding(personNumber n: Int) -> PaywallReason? {
         if covers(peopleCount: n) { return nil }
-        switch plan {
-        case .free: return .secondPerson(coveredDays: nil)
-        case .duo: return .moreThanTwo
-        default: return .moreThanSix
-        }
+        return plan == .free ? .secondPerson(coveredDays: nil) : .morePeople
     }
 }

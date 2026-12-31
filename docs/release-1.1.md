@@ -1,9 +1,24 @@
 # Lantern 1.1
 
-Version 1.1, build 14. Six additions, picked from what people praise in apps like this one and what
+Version 1.1, build 15. Six additions and a new price. The additions are picked from what people praise in apps like this one and what
 they ask for in their reviews. Household sharing across phones is deliberately not in this release,
 because it changes the promise that nothing leaves the phone. It gets its own release and its own
 privacy review.
+
+## The price
+
+Lantern is now one purchase. **Whole House, $15.99, paid once**, covers everyone in the house with no
+item limit. It replaces the three yearly plans (Duo $7.99, Family 6 $12.99, Family 10 $19.99) and the
+7-day trial. Lantern without it is unchanged: one person, 50 items, one kit, and the whole Toolkit.
+
+- Product: non-consumable `io.kismetstudio.lantern.wholehouse`, Family Sharing on.
+- People who already pay yearly keep what they bought for as long as the subscription is active. The
+  app still recognizes all three. Settings offers "Switch to Whole House" and keeps "Manage
+  subscription" in view, and says so plainly if someone holds both, so nobody pays twice by accident.
+- There is no trial on a one-time purchase. The 50 items and one person that come with Lantern are
+  the trial.
+- After 1.1 is live the yearly plans come off sale in App Store Connect. Existing subscribers keep
+  renewing until they cancel.
 
 ## What is new
 
@@ -29,6 +44,8 @@ Lantern 1.1 puts your numbers where you can see them.
 • Import a spreadsheet. Already keep a pantry list in Numbers, Excel or Google Sheets? Bring it in as a CSV.
 • Receipts and warranties for gear. Add what it cost, when the warranty ends and a photo of the receipt. Lantern keeps the total for your insurance list.
 • Lock with Face ID. Optional, in Settings.
+
+One more change: no more subscription. Whole House covers everyone in your home for a single payment. If you already pay yearly, your plan keeps working and you can switch in Settings.
 
 Everything still stays on your phone. No account.
 ```

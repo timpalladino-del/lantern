@@ -234,8 +234,7 @@ struct HomeView: View {
 
     @ViewBuilder
     private var planBanner: some View {
-        if let h = households.first, !plan.covers(peopleCount: h.people.count), plan.plan < .family10 {
-            let next = plan.plan.next(forPeople: h.people.count)
+        if let h = households.first, !plan.covers(peopleCount: h.people.count) {
             Section {
                 Button {
                     paywall = plan.plan == .free ? .secondPerson(coveredDays: report.map { min($0.foodDays, $0.waterDays) }) : (plan.reasonForAdding(personNumber: h.people.count) ?? .plans)
@@ -244,7 +243,7 @@ struct HomeView: View {
                         Image(systemName: "person.2.fill").foregroundStyle(Color.ink)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Your plan covers \(plan.plan.maxPeople) of \(h.people.count) people").font(.subheadline.weight(.semibold))
-                            Text(plan.plan.isPaid ? "\(next.title) has room for everyone in the house." : plan.trialEligible ? "Start a 7-day free trial." : "See plans.").font(.caption).foregroundStyle(.secondary)
+                            Text(plan.plan.isPaid ? "\(Plan.sold.title) has room for everyone in the house." : "\(Plan.sold.title) covers everyone. One payment.").font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
                         Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)

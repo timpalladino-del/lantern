@@ -39,7 +39,7 @@ struct MedicationCardView: View {
                 }
                 if uncoveredCount > 0 {
                     Section {
-                        LockedRow(title: "\(uncoveredCount == 1 ? "1 more person comes" : "\(uncoveredCount) more people come") with \(PlanStore.shared.plan.next(forPeople: people.count).title)", reason: .feature("Everyone's medication card"))
+                        LockedRow(title: "\(uncoveredCount == 1 ? "1 more person comes" : "\(uncoveredCount) more people come") with \(Plan.sold.title)", reason: .feature("Everyone's medication card"))
                     }
                 }
                 Section {
